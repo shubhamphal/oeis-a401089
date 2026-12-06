@@ -1,0 +1,19 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "OeisA401089.pentagonal_ten_term_classification",
+    "OeisA401089.boundedRegularPentagon_empty_of_not_dvd",
+    "OeisA401089.boundedRegularPentagon_similarity_invariant",
+    "OeisA401089.oeis_a401089",
+    "OeisA401089.a401089_decomposition_and_recurrence",
+    "OeisA401089.extendedPentagonCount_eq",
+    "OeisA401089.boundedPentagramCount_eq"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "enable_nanoda": true
+}

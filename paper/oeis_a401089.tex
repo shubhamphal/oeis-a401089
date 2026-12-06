@@ -1,0 +1,811 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{placeins}
+\usepackage[expansion=false]{microtype}
+\usepackage[hidelinks,bookmarks=false]{hyperref}
+\urlstyle{same}
+
+\DeclareRobustCommand{\leandecl}[1]{\texttt{\frenchspacing #1}}
+\raggedbottom
+
+\numberwithin{equation}{section}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\title[Regular Pentagons in Regular Polygons (OEIS A401089)]{Regular Pentagons Bounded by the Sides and Diagonals of a Regular Polygon: Proof of the Conjecture in OEIS A401089}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 52B11, 11R18; Secondary 51M04, 05A15}
+\keywords{Regular polygon, diagonals, regular pentagon, regular pentagram, vanishing sums of roots of unity, cyclotomic polynomials, quasi-polynomials, OEIS A401089}
+
+\begin{document}
+
+\begin{abstract}
+For each positive integer $n$, let $a(n)$ denote the number of convex regular pentagons whose five edges lie along sides or diagonals of a regular $5n$-gon, introduced in the On-Line Encyclopedia of Integer Sequences as entry A401089 by Pietro Tiaraju Giavarina dos Santos (November 2026). Via a Euclidean support-line correspondence and five-point discrete Fourier analysis, we show that no regular pentagon or regular pentagram is formed by the extended side and diagonal lines of a regular $m$-gon unless $5 \mid m$, and that when $m = 5n$ the enumeration reduces to solving the ten-term pentagonal cyclotomic equation $\sum_{j = 0}^{4} \zeta_5^{2 j} (z_j + z_j^{-1}) = 0$ in roots of unity $z_j \ne \pm 1$ under a common-parity constraint, strict positivity of the inradius, and a linear vertex-in-disk criterion. Directly from the irreducibility of the rational cyclotomic polynomials and prime-power fiber slicing, we classify all solutions of this ten-term equation into two infinite families (two regular five-cycles and five cancelling pairs) together with precisely eighteen sporadic cyclic orbits in $\mu_{60}$ (up to inversion $r_j \mapsto 30 - r_j$), comprising six asymmetric $(5{:}2) + 2 + 2$ orbits of positive cosine sum, eight $3 + 3 + 2 + 2$ orbits of positive cosine sum, and four $3 + 3 + 2 + 2$ orbits of zero cosine sum. Separating the resulting geometric configurations into concentric pentagons, a generically chiral one-parameter diameter-anchored family for even $n$, and nine in-polygon sporadic orbits (five of uniform parity present for all $6 \mid n$ and four of mixed parity unlocked when $12 \mid n$), we prove that for every $n \ge 1$,
+\[
+a(n) = \begin{cases} n(3n + 1)/2 & \text{if } n \text{ is odd}, \\ 4n^2 & \text{if } n \equiv 2, 4 \pmod{6}, \\ 4n^2 + 25n & \text{if } n \equiv 6 \pmod{12}, \\ 4n^2 + 45n & \text{if } n \equiv 0 \pmod{12}, \end{cases}
+\]
+establishing the conjecture of Pietro Tiaraju Giavarina dos Santos unconditionally. The same classification simultaneously yields exact mod-$12$ quasi-polynomial closed forms for two new companion counts: the number $a_{\mathrm{ext}}(n)$ of regular pentagons formed by the full extended side and diagonal lines of a regular $5n$-gon, and the number $a_{\star}(n)$ of regular pentagrams $\{5/2\}$ bounded by its sides and diagonals. Every result is formally verified in Lean from standard axioms alone.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Results}\label{sec:1}
+
+\subsection{Regular pentagons inside the chord arrangement of a regular polygon}\label{subsec:1.1}
+
+For an integer $m \ge 1$, identify the Euclidean plane with $\mathbb{C}$ and write $\zeta_N = \exp(2\pi \mathrm{i}/N)$ for $N \ge 1$. The vertices of the canonical unit-circumradius regular $m$-gon are
+
+\[
+V_{m, k} = \zeta_m^k = \exp\left(\frac{2\pi \mathrm{i}\, k}{m}\right) \qquad (0 \le k < m).
+\]
+
+A finite subset $P \subset \mathbb{C}$ is a \emph{regular pentagon bounded by the sides and diagonals} of the regular $m$-gon if there exist a center $c \in \mathbb{C}$, a unit direction $u \in \mathbb{C}$ with $|u| = 1$, and a circumradius $r > 0$ such that $P = \{v_0, v_1, v_2, v_3, v_4\}$ with $v_k = c + r u \zeta_5^k$, and for each $k \in \{0, 1, 2, 3, 4\}$ the closed Euclidean line segment $[v_k, v_{(k + 1) \bmod 5}]$ is contained in a chord $[V_{m, i}, V_{m, j}]$ joining two distinct vertices $i \ne j$ of the regular $m$-gon. As in the analogous equilateral-triangle enumeration for regular $3n$-gons recorded by N. J. A. Sloane in OEIS A238822 \cite{Sloane2014}, boundary sides of the regular $m$-gon count alongside interior diagonals, chords may extend strictly past the vertices of $P$, and regular pentagons are counted as unordered five-element vertex sets regardless of whether smaller chords subdivide their interiors.
+
+For every integer $n \ge 1$, let
+
+\[
+a(n) = \bigl|\{\, P \subset \mathbb{C} : P \text{ is a chord-bounded regular pentagon in the } 5n\text{-gon} \,\}\bigr|.
+\]
+
+Its initial twenty-four values are
+
+\[
+\begin{gathered}
+2,\ 16,\ 15,\ 64,\ 40,\ 294,\ 77,\ 256,\ 126,\ 400,\ 187,\ 1116, \\
+260,\ 784,\ 345,\ 1024,\ 442,\ 1746,\ 551,\ 1600,\ 672,\ 1936,\ 805,\ 3384.
+\end{gathered}
+\]
+
+For $n = 1$ (the regular pentagon), $a(1) = 2$ counts the outer boundary pentagon itself together with the central inverted pentagon cut out by its five diagonals. Already at $n = 2$ (the regular decagon), ten non-concentric regular pentagons each having one edge along a main diameter augment the six concentric pentagons to yield $a(2) = 16$, and at $n = 6$ (the regular $30$-gon) and $n = 12$ (the regular $60$-gon) two distinct waves of sporadic non-concentric, non-diameter regular pentagons of counts $150 = 25 \cdot 6$ and $540 = 45 \cdot 12$ emerge.
+
+Pietro Tiaraju Giavarina dos Santos introduced $a(n)$ in the On-Line Encyclopedia of Integer Sequences on November 19, 2026 as entry A401089 \cite{GiavarinaDosSantos2026} (with terms later extended through $n = 47$ by Sean A. Irvine on November 27, 2026), observed the elementary concentric lower bound $n \lceil 3n/2 \rceil$, and on the basis of exact computations for all $n \le 43$ and for $n = 84$ conjectured the four-branch mod-$12$ quasi-polynomial formula stated in Theorem~\ref{thm:1.4} below. No proof was previously known; in particular, ruling out higher-conductor sporadic pentagons at large multiples of $30$ (such as $n = 14, 22, 30, 42$, or $210$) requires a complete Diophantine classification of a ten-term vanishing sum of roots of unity.
+
+The interplay between chord configurations in regular polygons and vanishing sums of roots of unity goes back to Schoenberg \cite{Schoenberg1964}, Mann \cite{Mann1965}, and Conway and Jones \cite{ConwayJones1976}, and reached a landmark in the work of Poonen and Rubinstein \cite{PoonenRubinstein1998} classifying all interior triple-diagonal concurrencies of a regular polygon (via twelve-term vanishing sums) and in Lam and Leung \cite{LamLeung2000} on the structure and weights of vanishing sums. Whereas triple concurrency of diagonals leads to an unconstrained product-ratio equation handled via the Conway--Jones table up to length nine, a regular pentagon inscribed in the line arrangement of a regular $5n$-gon imposes the structured ten-term relation
+
+\[
+\sum_{j = 0}^{4} \zeta_5^{2 j} \bigl(z_j + z_j^{-1}\bigr) = 0 \qquad \bigl(z_j \in \mu_{10 n} \setminus \{1, -1\}\bigr)
+\]
+
+coupling five conjugate pairs $(z_j, z_j^{-1})$ against the five fifth roots of unity $\zeta_5^{2 j}$. Rather than invoking external classification tables, we give a self-contained cyclotomic proof classifying \emph{every} solution $(z_0, \dots, z_4)$ over all roots of unity in $\mathbb{C}$ and demonstrate that no sporadic conductors occur beyond $\mu_{60}$.
+
+\subsection{Statement of main results}\label{subsec:1.2}
+
+Let $\mu_N = \{z \in \mathbb{C} : z^N = 1\}$ denote the group of $N$-th roots of unity, and for any five-tuple $g = (g_0, g_1, g_2, g_3, g_4)$ and $k \in \mathbb{Z}/5\mathbb{Z}$ write $(S_k g)_j = g_{(j + k) \bmod 5}$ for its cyclic shift. Define the following three finite sets of primitive exponent tuples in $\{1, \dots, 29\}^5$:
+
+\begin{itemize}
+\item Six asymmetric $(5{:}2) + 2 + 2$ positive-sum generators $\mathcal{G}_{\mathrm{asym}}^{+}$:
+\end{itemize}
+
+\[
+\begin{gathered}
+(4, 12, 22, 22, 12),\ (6, 6, 16, 22, 16),\ (6, 6, 15, 20, 15), \\
+(10, 12, 15, 15, 12),\ (2, 2, 12, 16, 12),\ (2, 4, 6, 6, 4).
+\end{gathered}
+\]
+
+\begin{itemize}
+\item Eight $3 + 3 + 2 + 2$ positive-sum generators $\mathcal{G}_{3+3}^{+}$:
+\end{itemize}
+
+\[
+(6, 6, 10, 12, 10),\ (6, 12, 20, 20, 12),\ (9, 13, 19, 19, 13),\ (6, 10, 15, 15, 10),
+\]
+
+\[
+(10, 10, 15, 18, 15),\ (1, 1, 7, 9, 7),\ (1, 1, 17, 27, 17),\ (3, 7, 11, 11, 7).
+\]
+
+\begin{itemize}
+\item Four $3 + 3 + 2 + 2$ zero-sum generators $\mathcal{G}_{3+3}^{0}$:
+\end{itemize}
+
+\[
+(6, 10, 20, 24, 15),\ (24, 20, 10, 6, 15),\ (10, 12, 18, 20, 15),\ (20, 18, 12, 10, 15).
+\]
+
+For a tuple $z = (z_0, \dots, z_4) \in (\mathbb{C}^{\times})^5$, let $T = (\mathbb{Z}/5\mathbb{Z}) \times \{+, -\}$ be the ten-element index set and define $u_z(j, +) = \zeta_5^{2 j} z_j$ and $u_z(j, -) = \zeta_5^{2 j} z_j^{-1}$.
+
+\begin{theorem}[Universal ten-term pentagonal cyclotomic classification]\label{thm:1.1}
+Let $N \ge 1$ and let $z_0, \dots, z_4 \in \mu_N \setminus \{1, -1\}$ satisfy
+
+\[
+\sum_{j = 0}^{4} \zeta_5^{2 j} \bigl(z_j + z_j^{-1}\bigr) = 0.
+\]
+
+Then at least one of the following holds:
+
+\begin{enumerate}
+\item (Two regular five-cycles, type $5 + 5$) There exists a five-element subset $A \subset T$ and units $c_1, c_2 \in \mathbb{C}$ such that $\{u_z(x) : x \in A\} = \{c_1 \zeta_5^t : 0 \le t < 5\}$ and $\{u_z(x) : x \in T \setminus A\} = \{c_2 \zeta_5^t : 0 \le t < 5\}$.
+\item (Five cancelling pairs, type $2^5$) There exists a fixed-point-free involution $\tau : T \to T$ such that $u_z(\tau(x)) + u_z(x) = 0$ for every $x \in T$.
+\item (Sporadic positive-sum $\mu_{60}$ orbits, types $(5{:}2) + 2 + 2$ and $3 + 3 + 2 + 2$) There exist $k \in \mathbb{Z}/5\mathbb{Z}$, a generator $g \in \mathcal{G}_{\mathrm{asym}}^{+} \cup \mathcal{G}_{3+3}^{+}$, and a sign $\varepsilon \in \{+1, -1\}$ such that $z_j + z_j^{-1} = \varepsilon (\zeta_{60}^{(S_k g)_j} + \zeta_{60}^{-(S_k g)_j})$ for all $j \in \mathbb{Z}/5\mathbb{Z}$ (recalling $-\zeta_{60}^r - \zeta_{60}^{-r} = \zeta_{60}^{30 - r} + \zeta_{60}^{-(30 - r)}$).
+\item (Sporadic zero-sum $\mu_{60}$ orbits, type $3 + 3 + 2 + 2$) There exist $k \in \mathbb{Z}/5\mathbb{Z}$ and $g \in \mathcal{G}_{3+3}^{0}$ such that $z_j + z_j^{-1} = \zeta_{60}^{(S_k g)_j} + \zeta_{60}^{-(S_k g)_j}$ for all $j \in \mathbb{Z}/5\mathbb{Z}$.
+\end{enumerate}
+
+\end{theorem}
+
+To pass to geometry, consider also the extended line $L_{m, i, j} = \{(1 - t) V_{m, i} + t V_{m, j} : t \in \mathbb{R}\}$ through two distinct vertices $i \ne j$ of the regular $m$-gon. Call $P = \{v_0, \dots, v_4\}$ ($v_k = c + r u \zeta_5^k$, $r > 0$, $|u| = 1$) an \emph{extended-line regular pentagon} if $[v_k, v_{(k + 1) \bmod 5}] \subset L_{m, i, j}$ for some $i \ne j$ for each $0 \le k < 5$, and a \emph{bounded regular pentagram} $\{5/2\}$ if every star edge $[v_k, v_{(k + 2) \bmod 5}]$ is contained in a chord $[V_{m, i}, V_{m, j}]$ for some $i \ne j$ for each $0 \le k < 5$. Write $a_{\mathrm{ext}}(n)$ and $a_{\star}(n)$ for the respective counts when $m = 5n$.
+
+\begin{theorem}[Divisibility obstruction]\label{thm:1.2}
+If $5 \nmid m$, then a regular $m$-gon admits no bounded regular pentagon, no extended-line regular pentagon, and no bounded regular pentagram.
+
+\end{theorem}
+
+\begin{theorem}[Full Euclidean similarity invariance]\label{thm:1.3}
+For every integer $m \ge 0$ and every orientation-preserving similarity $f(z) = \alpha z + \beta$ or orientation-reversing similarity $f(z) = \alpha \overline{z} + \beta$ with $\alpha \in \mathbb{C}^{\times}$ and $\beta \in \mathbb{C}$, the number of regular pentagons bounded by the chords $[f(V_{m, i}), f(V_{m, j})]$ ($i \ne j$) equals the corresponding count for the canonical unit-circle regular $m$-gon.
+
+\end{theorem}
+
+\begin{theorem}[Exact closed form of OEIS A401089]\label{thm:1.4}
+For every integer $n \ge 1$,
+
+\[
+a(n) = \begin{cases} n(3n + 1)/2 & \text{if } n \equiv 1 \pmod{2}, \\ 4n^2 & \text{if } n \equiv 2, 4 \pmod{6}, \\ 4n^2 + 25n & \text{if } n \equiv 6 \pmod{12}, \\ 4n^2 + 45n & \text{if } n \equiv 0 \pmod{12}. \end{cases}
+\]
+
+\end{theorem}
+
+\begin{theorem}[Geometric decomposition, linear recurrence, and chirality]\label{thm:1.5}
+For every integer $n \ge 1$:
+
+\begin{enumerate}
+\item The count $a(n)$ decomposes uniquely as $a(n) = a_{\mathrm{conc}}(n) + a_{\mathrm{diam}}(n) + a_{\mathrm{spor}}(n)$, where
+\end{enumerate}
+
+\[
+\begin{gathered}
+a_{\mathrm{conc}}(n) = n \left\lfloor \frac{3n + 1}{2} \right\rfloor, \qquad a_{\mathrm{diam}}(n) = \frac{5 n^2}{2}\, \mathbf{1}_{2 \mid n}, \\
+a_{\mathrm{spor}}(n) = \begin{cases} 45n & \text{if } 12 \mid n, \\ 25n & \text{if } n \equiv 6 \pmod{12}, \\ 0 & \text{otherwise.} \end{cases}
+\end{gathered}
+\]
+
+\begin{enumerate}
+\item The $12$-step second difference is periodic of period $2$, namely $a(n + 24) - 2 a(n + 12) + a(n) = 432$ for odd $n$ and $1152$ for even $n$; in particular, $a(n)$ satisfies the homogeneous order-$36$ linear recurrence
+\end{enumerate}
+
+\[
+a(n + 36) - 3 a(n + 24) + 3 a(n + 12) - a(n) = 0 \qquad (n \ge 1)
+\]
+
+with rational generating function of denominator $(1 - x^{12})^3$.
+
+\begin{enumerate}
+\item For every even $n = 2m \ge 6$, the diameter-anchored support tuple $d = (5m, 5m - 2, 3m - 2, m + 2, 3m + 2)$ has five pairwise distinct entries and yields $5n$ chiral bounded regular pentagons possessing no dihedral axis of reflection symmetry.
+\end{enumerate}
+
+\end{theorem}
+
+\begin{theorem}[Extended-line regular pentagons]\label{thm:1.6}
+For every integer $n \ge 1$, the number of regular pentagons formed by the full extended side and diagonal lines of a regular $5n$-gon is
+
+\[
+a_{\mathrm{ext}}(n) = \begin{cases} n(5n - 1)/2 & \text{if } n \equiv 1 \pmod{2}, \\ 15n^2 + 34n & \text{if } n \equiv 0 \pmod{6}, \\ 15n^2 - 16n & \text{if } n \equiv 2, 10 \pmod{12}, \\ 15n^2 - 36n & \text{if } n \equiv 4, 8 \pmod{12}. \end{cases}
+\]
+
+\end{theorem}
+
+\begin{theorem}[Bounded regular pentagrams $\{5/2\}$]\label{thm:1.7}
+For every integer $n \ge 1$, the number of regular pentagrams $\{5/2\}$ bounded by the sides and diagonals of a regular $5n$-gon is
+
+\[
+a_{\star}(n) = \begin{cases} n(n + 1)/2 & \text{if } n \equiv 1 \pmod{2}, \\ n^2/2 & \text{if } n \equiv 2, 4 \pmod{6}, \\ n^2/2 + 15n & \text{if } n \equiv 6 \pmod{12}, \\ n^2/2 + 25n & \text{if } n \equiv 0 \pmod{12}. \end{cases}
+\]
+
+\end{theorem}
+
+\begin{table}[htbp]
+\centering
+\caption{Three-family split of $a(n)$ (OEIS A401089 \cite{GiavarinaDosSantos2026}), extended-line count $a_{\mathrm{ext}}(n)$, and pentagram count $a_{\star}(n)$ for $1 \le n \le 24$.}\label{tab:1}
+\small
+\begin{tabular}{rrrrrrrr}
+\toprule
+$n$ & $5n$ & $a_{\mathrm{conc}}(n)$ & $a_{\mathrm{diam}}(n)$ & $a_{\mathrm{spor}}(n)$ & $a(n)$ & $a_{\mathrm{ext}}(n)$ & $a_{\star}(n)$ \\
+\midrule
+$1$ & $5$ & $2$ & $0$ & $0$ & $2$ & $2$ & $1$ \\
+$2$ & $10$ & $6$ & $10$ & $0$ & $16$ & $28$ & $2$ \\
+$3$ & $15$ & $15$ & $0$ & $0$ & $15$ & $21$ & $6$ \\
+$4$ & $20$ & $24$ & $40$ & $0$ & $64$ & $96$ & $8$ \\
+$5$ & $25$ & $40$ & $0$ & $0$ & $40$ & $60$ & $15$ \\
+$6$ & $30$ & $54$ & $90$ & $150$ & $294$ & $744$ & $108$ \\
+$7$ & $35$ & $77$ & $0$ & $0$ & $77$ & $119$ & $28$ \\
+$8$ & $40$ & $96$ & $160$ & $0$ & $256$ & $672$ & $32$ \\
+$9$ & $45$ & $126$ & $0$ & $0$ & $126$ & $198$ & $45$ \\
+$10$ & $50$ & $150$ & $250$ & $0$ & $400$ & $1340$ & $50$ \\
+$11$ & $55$ & $187$ & $0$ & $0$ & $187$ & $297$ & $66$ \\
+$12$ & $60$ & $216$ & $360$ & $540$ & $1116$ & $2568$ & $372$ \\
+$13$ & $65$ & $260$ & $0$ & $0$ & $260$ & $416$ & $91$ \\
+$14$ & $70$ & $294$ & $490$ & $0$ & $784$ & $2716$ & $98$ \\
+$15$ & $75$ & $345$ & $0$ & $0$ & $345$ & $555$ & $120$ \\
+$16$ & $80$ & $384$ & $640$ & $0$ & $1024$ & $3264$ & $128$ \\
+$17$ & $85$ & $442$ & $0$ & $0$ & $442$ & $714$ & $153$ \\
+$18$ & $90$ & $486$ & $810$ & $450$ & $1746$ & $5472$ & $432$ \\
+$19$ & $95$ & $551$ & $0$ & $0$ & $551$ & $893$ & $190$ \\
+$20$ & $100$ & $600$ & $1000$ & $0$ & $1600$ & $5280$ & $200$ \\
+$21$ & $105$ & $672$ & $0$ & $0$ & $672$ & $1092$ & $231$ \\
+$22$ & $110$ & $726$ & $1210$ & $0$ & $1936$ & $6908$ & $242$ \\
+$23$ & $115$ & $805$ & $0$ & $0$ & $805$ & $1311$ & $276$ \\
+$24$ & $120$ & $864$ & $1440$ & $1080$ & $3384$ & $9456$ & $888$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}[Three structural phenomena]\label{rem:1.8}\leavevmode
+\begin{enumerate}
+\item \emph{Exact cancellation at $6 \mid n$ in $a_{\mathrm{ext}}(n)$.} For even $n = 2m$, the concentric plus diameter-anchored contribution to $a_{\mathrm{ext}}(n)$ equals $15n^2 - 16n$ when $m$ is odd ($n \equiv 2 \pmod{4}$) and $15n^2 - 36n$ when $m$ is even ($4 \mid n$), because four boundary parameters $s \in \{-3m, -m, 3m, 5m\}$ of the diameter-anchored family degenerate to tangent lines $d_j \in \{0, 5n\}$ precisely when $m$ is even, removing $4 \cdot 5n = 20n$ configurations. Meanwhile, the sporadic contribution to $a_{\mathrm{ext}}(n)$ is $50n$ for $n \equiv 6 \pmod{12}$ (ten uniform-parity orbits) and $70n$ for $12 \mid n$ (all fourteen orbits). Because $(15n^2 - 16n) + 50n = (15n^2 - 36n) + 70n = 15n^2 + 34n$, the four mixed-parity sporadic orbits unlocked at $12 \mid n$ exactly compensate the $-20n$ tangent loss, collapsing the two branches $n \equiv 6$ and $n \equiv 0 \pmod{12}$ into a single polynomial.
+\item \emph{Suppression of the diameter-anchored family for pentagrams.} Unlike $a(n)$ (whose quadratic coefficient jumps from $3/2$ on odd $n$ to $4$ on even $n$) and $a_{\mathrm{ext}}(n)$ (which jumps from $5/2$ to $15$), the regular pentagram count $a_{\star}(n)$ has uniform leading term $n^2/2$ for both parities: every diameter-anchored configuration sends at least one star tip of $\{5/2\}$ strictly outside the unit circle (for instance, across the in-polygon parameter range $0 \le s < 2m$, the pentagram-disk bound $d_j + d_{(j + 2) \bmod 5} \ge 4n = 8m$ fails at $j = 0$ when $s > 0$ since $d_0 + d_2 = 8m - s < 8m$, and fails at $j = 1$ when $s = 0$ since $d_1 + d_3 = 6m < 8m$), whereas five of the nine in-polygon sporadic orbits still retain all five outer star vertices inside the regular $5n$-gon, producing the sporadic boosts $+15n$ ($n \equiv 6 \pmod{12}$) and $+25n$ ($12 \mid n$).
+\item \emph{Boundary case $z_j = \pm 1$ and Galois conjugacy.} In Theorem~\ref{thm:1.1}, allowing $z_j \in \{1, -1\}$ adds only the two boundary $3 + 3 + 2 + 2$ orbits $(0, 6, 10, 10, 6)$ and $(0, 10, 18, 18, 10)$ and their negatives $30 - g_j$ (corresponding geometrically to lines tangent to the circumcircle at a vertex of the regular $5n$-gon), so no further structural types exist. Replacing $\zeta_5^{2 j}$ by $\zeta_5^j$ corresponds to the Galois automorphism $\zeta_5 \mapsto \zeta_5^3$ of $\mathbb{Q}(\zeta_5)$, which leaves the support-tuple condition invariant once the five edges of $\{5/2\}$ are indexed sequentially around the circle of outward normals.
+\end{enumerate}
+
+\end{remark}
+
+\subsection{Organization of the paper}\label{subsec:1.3}
+
+Section~\ref{sec:2} develops prime-power cyclotomic fiber slicing directly from the irreducibility of $\Phi_N(X)$ over $\mathbb{Q}$ and proves the elementary classifications of vanishing sums of roots of unity of lengths at most $5$, minimal sums over $\mu_6$, and Mann's prime-bound and squarefreeness theorem. Section~\ref{sec:3} establishes Theorem~\ref{thm:1.1} in two stages: first showing that after cancelling opposite pairs in a solution of $\sum_{j = 0}^4 \zeta_5^{2 j}(z_j + z_j^{-1}) = 0$, the reduced remainder is either of type $5 + 5$, empty (type $2^5$), or supported inside $\mu_{60}$ (eliminating all primes $p \ge 7$ and higher powers of $2, 3, 5$ via partner-constraint rigidity), and then classifying all reduced configurations inside $\mu_{60}$ down to the eighteen canonical orbits. Section~\ref{sec:4} classifies all valid same-parity, positive-inradius pentagonal support tuples of order $n$ into concentric, diameter-anchored, and sporadic families (incorporating a double-orthomorphism rigidity lemma on $\mathbb{Z}/5\mathbb{Z}$ and a golden-ratio positivity proof for all fourteen positive sporadic orbits) and computes their exact total, pentagon-in-disk, and pentagram-in-disk cardinalities. Section~\ref{sec:5} constructs the Euclidean support-line bijection, proves the cosine-factorization vertex-in-disk criterion and Theorems 1.2--1.3, and Section~\ref{sec:6} completes the proofs of Theorems~\ref{thm:1.4}--\ref{thm:1.7}. Section~\ref{sec:7} summarizes the Lean formalization.
+
+\section{Cyclotomic Fiber Slicing and Minimal Vanishing Sums}\label{sec:2}
+
+For every integer $N \ge 1$ and $k \in \mathbb{Z}$, write $e_N(k) = \exp(2\pi \mathrm{i} k / N) = \zeta_N^k$, so $|e_N(k)| = 1$, $e_N(k_1 + k_2) = e_N(k_1) e_N(k_2)$, $e_{dN}(dk) = e_N(k)$, $\overline{e_N(k)} = e_N(-k) = e_N(k)^{-1}$, $e_{2M}(k + M) = -e_{2M}(k)$, and $e_N(k_1) = e_N(k_2)$ if and only if $N \mid (k_1 - k_2)$.
+
+\subsection{Prime-power cyclotomic slicing}\label{subsec:2.1}
+
+\begin{lemma}[Prime-power fiber slicing]\label{lem:2.1}
+Let $p$ be a prime, $a \ge 1$, and $M \ge 1$ with $p \nmid M$. Let $S$ be a finite index set, let $k : S \to \mathbb{Z}$ and $w : S \to \mathbb{C}$ satisfy $w(i)^M = 1$ for all $i \in S$, and suppose
+
+\[
+\sum_{i \in S} w(i)\, e_{p^a}(k(i)) = 0.
+\]
+
+For each integer $r$, define the congruence slice
+
+\[
+\sigma(r) = \sum_{\substack{i \in S \\ k(i) \equiv r \pmod{p^{a - 1}}}} w(i)\, e_{p^a}(k(i)).
+\]
+
+Then for every $r \in \mathbb{Z}$, each summand in $\sigma(r)$ decomposes as $e_{p^a}(r)$ times an element of $\mu_M \cdot \mu_p$, and
+
+\[
+\sum_{t = 0}^{p - 1} \zeta_p^t \left(\sum_{\substack{i \in S \\ k(i) \equiv r + t p^{a - 1} \pmod{p^a}}} w(i)\right) = 0.
+\]
+
+Consequently, the $p$ sub-fiber sums $F_t(r) = \sum_{i \in S,\, k(i) \equiv r + t p^{a - 1} \pmod{p^a}} w(i)$ are all equal: $F_0(r) = F_1(r) = \dots = F_{p - 1}(r)$.
+
+\end{lemma}
+
+\begin{proof}
+Set $N = p^a M$. Since $\gcd(p^a, M) = 1$, write each $w(i) = e_M(m(i))$ and combine $w(i) e_{p^a}(k(i))$ into a power of $\zeta_N$, where $\zeta_N$ is a primitive $N$-th root of unity. By the irreducibility of the $N$-th cyclotomic polynomial $\Phi_N(X)$ over $\mathbb{Q}$, the polynomial $P(X) \in \mathbb{Z}[X]$ encoding the vanishing sum is divisible by $\Phi_N(X)$, so evaluating $P$ at any primitive $N$-th root $\zeta_N^u$ with $\gcd(u, N) = 1$ gives $0$. In particular, for any integer $c$ with $\gcd(c, p) = 1$, the Chinese remainder theorem yields $u$ with $u \equiv 1 \pmod{M}$ and $u \equiv c \pmod{p^a}$; then $\gcd(u, N) = 1$, so Galois conjugation fixes every $w(i) \in \mu_M$ while sending $e_{p^a}(k(i)) \mapsto e_{p^a}(c k(i))$.
+
+Group the resulting identity by residue classes $r \in \{0, \dots, p^a - 1\}$. Setting $Q(X) = \sum_{i \in S} w(i) X^{k(i) \bmod p^a} \in \mathbb{Q}(\zeta_M)[X]$, we evaluate first along the subgroup $c = 1 + s p^{a - 1}$ ($0 \le s < p$): note $\gcd(c, p) = 1$ for $a \ge 2$, giving $\sum_{r = 0}^{p^{a - 1} - 1} e_{p^a}(r) F(r, s) = 0$ where $F(r, s) = \sum_{t = 0}^{p - 1} \zeta_p^{t(1 + s)} F_t(r)$ for $a \ge 2$ (and for $a = 1$ there is only the single class $r = 0$). More directly, over the field $K = \mathbb{Q}(\zeta_M)$, the degree $[\mathbb{Q}(\zeta_{p^a M}) : \mathbb{Q}(\zeta_M)] = \varphi(p^a) = p^{a - 1}(p - 1)$ because $\gcd(p^a, M) = 1$ gives $\varphi(p^a M) = \varphi(p^a) \varphi(M)$, so $\Phi_{p^a}(X) = \sum_{t = 0}^{p - 1} X^{t p^{a - 1}}$ is irreducible over $K$ and divides $Q(X)$ in $K[X]$. Writing $Q(X) = \sum_{r = 0}^{p^{a - 1} - 1} X^r \sum_{t = 0}^{p - 1} F_t(r) X^{t p^{a - 1}}$, reduction modulo $\Phi_{p^a}(X)$ replaces $X^{(p - 1) p^{a - 1}}$ by $-\sum_{t = 0}^{p - 2} X^{t p^{a - 1}}$ and leaves the $(p - 1) p^{a - 1}$ monomials $X^{r + t p^{a - 1}}$ ($0 \le r < p^{a - 1}$, $0 \le t \le p - 2$) linearly independent, whence $F_t(r) - F_{p - 1}(r) = 0$ for every $0 \le t \le p - 2$. Thus $F_0(r) = F_1(r) = \dots = F_{p - 1}(r)$ for every $r \in \mathbb{Z}$, and factoring out $e_{p^a}(r)$ yields $\sigma(r) = e_{p^a}(r) F_0(r) \sum_{t = 0}^{p - 1} \zeta_p^t = 0$.
+\end{proof}
+
+When $u \in \mu_N$ and $N = p^a M$ with $p \nmid M$, Bezout's identity $x M + y p^a = 1$ decomposes $u = u^{x M + y p^a} = (u^M)^x (u^{p^a})^y = e_{p^a}(k) w$ with $w \in \mu_M$, placing any finite vanishing sum in $\mu_N$ in the exact form of Lemma~\ref{lem:2.1} with $p^a$ the exact $p$-primary part of $N$.
+
+\subsection{Short unit sums, pair-free reduction, and Mann's theorem}\label{subsec:2.2}
+
+We first record the elementary geometry of unit-circle sums of lengths two, three, and four, which uses no cyclotomic theory at all.
+
+\begin{lemma}[Unit sums of lengths $2$, $3$, and $4$]\label{lem:2.2}
+Let $u_1, u_2, u_3, u_4, w \in \mathbb{C}$ have unit modulus $|u_i| = |w| = 1$.
+
+\begin{enumerate}
+\item If $u_1 + u_2 = w$, then $\{u_1, u_2\} = \{w \zeta_6, w \zeta_6^{-1}\}$.
+\item If $u_1 + u_2 + u_3 = 0$, then $\{u_1, u_2, u_3\} = \{u_1, u_1 \zeta_3, u_1 \zeta_3^2\}$.
+\item If $u_1 + u_2 + u_3 + u_4 = 0$, then the four terms split into two opposite pairs: either $u_1 + u_2 = u_3 + u_4 = 0$, or $u_1 + u_3 = u_2 + u_4 = 0$, or $u_1 + u_4 = u_2 + u_3 = 0$.
+\end{enumerate}
+
+\end{lemma}
+
+\begin{proof}
+For (1), dividing by $w$ reduces to $a + b = 1$ with $|a| = |b| = 1$; taking real parts from $|1 - a|^2 = 1$ gives $\mathrm{Re}(a) = 1/2$ and $\mathrm{Im}(a) = \pm \sqrt{3}/2$, hence $\{a, b\} = \{\zeta_6, \zeta_6^{-1}\}$. Part (2) follows by applying (1) to $u_2 + u_3 = -u_1$, since $-\zeta_6 = \zeta_3^2$ and $-\zeta_6^{-1} = \zeta_3$. For (3), if $u_1 + u_2 = 0$ then $u_3 + u_4 = 0$; otherwise set $s = u_1 + u_2 = -(u_3 + u_4) \ne 0$, rotate so that $s = \rho > 0$, and note that $|u_1| = |u_2| = 1$ with $u_1 + u_2 = \rho$ forces $\mathrm{Re}(u_1) = \mathrm{Re}(u_2) = \rho/2$ and $\{u_1, u_2\} = \{\rho/2 + \mathrm{i} \eta, \rho/2 - \mathrm{i} \eta\}$, while similarly $\{-u_3, -u_4\} = \{\rho/2 + \mathrm{i} \eta, \rho/2 - \mathrm{i} \eta\}$, pairing $\{u_1, u_2\}$ with $\{-u_3, -u_4\}$.
+\end{proof}
+
+Call a finite family $(u(i))_{i \in R}$ \emph{pair-free} if $u(i) + u(j) \ne 0$ for all $i, j \in R$, and \emph{minimal vanishing} if $R \ne \emptyset$, $\sum_{i \in R} u(i) = 0$, and $\sum_{i \in T} u(i) \ne 0$ for every $\emptyset \subsetneq T \subsetneq R$. By strong induction on $|S|$, every finite vanishing sum $(u(i))_{i \in S}$ partitions as $S = R \sqcup (S \setminus R)$ where $R$ is pair-free, $\sum_{i \in R} u(i) = 0$, $|S \setminus R|$ is even, and $S \setminus R$ carries a fixed-point-free involution $\tau$ satisfying $u(\tau(i)) + u(i) = 0$ for all $i \in S \setminus R$.
+
+\begin{proposition}[Mann's theorem {\cite[Theorem 1]{Mann1965}} and small pair-free sums]\label{prop:2.3}\leavevmode
+\begin{enumerate}
+\item Let $(u(i))_{i \in R}$ be a minimal vanishing sum of roots of unity and fix $i_0 \in R$. Then there exists a squarefree positive integer $M$ such that $(u(i)/u(i_0))^M = 1$ for all $i \in R$, and every prime $p \mid M$ satisfies $p \le |R|$.
+\item Let $(u(i))_{i \in R}$ be a pair-free vanishing sum in $\mu_6$. Then $|R| = 3m$ for some $m \ge 0$, and when $m \ge 1$ there exists $s_0 \in \{0, \dots, 5\}$ such that $R$ splits into three equinumerous parts of size $m$ on which $u(i)$ equals $e_6(s_0)$, $e_6(s_0 + 2)$, and $e_6(s_0 + 4)$ respectively. Moreover, if $S$ is a pair-free set in $\mu_6$ with $\sum_{i \in S} u(i) = e_6(c_0)$ and $|S| \le 5$, then either $|S| = 1$ with $u = e_6(c_0)$; or $|S| = 2$ with values $\{e_6(c_0 + 1), e_6(c_0 - 1)\}$; or $|S| \in \{4, 5\}$ and $S$ contains a three-element vanishing subset.
+\item Every pair-free vanishing sum $(u(i))_{i \in R}$ of roots of unity with $|R| = 5$ is a single regular pentagon $\{c \zeta_5^t : 0 \le t < 5\}$ for some unit $c \in \mathbb{C}$.
+\end{enumerate}
+
+\end{proposition}
+
+\begin{proof}
+(1) Choose the least integer $M \ge 1$ with $v(i) = u(i)/u(i_0) \in \mu_M$ for every $i \in R$. Suppose a prime $p$ divides $M$, and write $M = p^a M'$ with $a \ge 1$ and $p \nmid M'$, decomposing $v(i) = w(i) e_{p^a}(k(i))$ with $w(i) \in \mu_{M'}$ and $k(i_0) = 0$. By Lemma~\ref{lem:2.1}, every congruence slice $\sigma(r)$ modulo $p^{a - 1}$ vanishes. Since $i_0$ lies in the $r = 0$ slice, minimality of $R$ forces every $i \in R$ to satisfy $k(i) \equiv 0 \pmod{p^{a - 1}}$. If $a \ge 2$, then $p \mid k(i)$ for all $i \in R$, so $v(i)^{M/p} = 1$ for all $i$, contradicting the minimality of $M$. Thus $a = 1$ and $M$ is squarefree. Applying Lemma~\ref{lem:2.1} at $a = 1$ yields $F_0(0) = F_1(0) = \dots = F_{p - 1}(0)$. If $F_0(0) = 0$, every nonempty sub-fiber is a vanishing sum, so minimality of $R$ and $k(i_0) = 0$ force $k(i) \equiv 0 \pmod{p}$ for all $i \in R$, giving $v(i)^{M'} = 1$, a contradiction. Therefore every $F_t(0)$ is nonzero, so each of the $p$ pairwise disjoint sub-fibers is nonempty and $p \le |R|$.
+
+(2) Write $e_6(b) = e_2(b) e_3(-b)$ (as $3 - 2 = 1$) and apply Lemma~\ref{lem:2.1} for $p = 3$ to a pair-free vanishing sum in $\mu_6$. The three mod-$3$ fibers have equal sums $F_0 = F_1 = F_2$ of elements of $\mu_2 = \{+1, -1\}$. Pair-freeness forbids both $+1$ and $-1$ in the same fiber, so each fiber consists of $m_t$ copies of a single sign $\varepsilon_t \in \{+1, -1\}$, and $F_0 = F_1 = F_2$ forces $m_0 = m_1 = m_2 = m$ and (when $m \ge 1$) $\varepsilon_0 = \varepsilon_1 = \varepsilon_2 = \varepsilon$, yielding $m$ copies each of $\varepsilon$, $\varepsilon \zeta_3$, $\varepsilon \zeta_3^2$. For $\sum_{i \in S} u(i) = e_6(c_0)$ with $S$ pair-free and $|S| \le 5$, adjoin a fresh element $i_*$ with $u(i_*) = -e_6(c_0) = e_6(c_0 + 3)$. If $S$ contains $e_6(c_0)$, cancelling one copy of $e_6(c_0)$ against $i_*$ leaves a pair-free vanishing sum $S'$ in $\mu_6$ of size $|S| - 1 \in \{0, 1, 2, 3, 4\}$, so $|S'| \in \{0, 3\}$, giving $|S| = 1$ or $|S| = 4$ (with a three-term vanishing subset $S' \subset S$). Otherwise $S \sqcup \{i_*\}$ is itself pair-free of size $|S| + 1 \in \{2, 3, 4, 5, 6\}$, so $|S| + 1 \in \{3, 6\}$: when $|S| = 2$, Lemma~\ref{lem:2.2}(1) gives $\{e_6(c_0 + 1), e_6(c_0 - 1)\}$; when $|S| = 5$, $S \sqcup \{i_*\}$ has two copies of each of the three values, so choosing one element different from $i_*$ in each class gives a three-term vanishing subset of $S$.
+
+(3) If $(u(i))_{i \in R}$ is pair-free with $|R| = 5$, it is minimal (any proper nonempty vanishing subsum $T$ leaves $R \setminus T$ also vanishing, with $\min(|T|, |R \setminus T|) \in \{1, 2\}$, contradicting $|u(i)| = 1$ or pair-freeness). By (1), $v(i) = u(i)/u(i_0) \in \mu_M$ with $M \mid 30 = 2 \cdot 3 \cdot 5$. If $5 \nmid M$ then $M \mid 6$, contradicting $3 \nmid 5$ by (2). Thus $5 \mid M$; applying Lemma~\ref{lem:2.1} at $p = 5$ partitions the five-element set $R$ into five fibers of equal sum $F_0 = \dots = F_4$. If all $F_t = 0$ then every fiber vanishes, forcing all elements into one fiber of size $5$ in $\mu_6$, again impossible by (2). Hence each of the five fibers is a singleton, so $F_t = w(i_t) = F_0 = w(i_0) = 1$ and $u(i_t) = u(i_0) \zeta_5^t$ for $0 \le t < 5$.
+\end{proof}
+
+\section{Universal Classification of the Ten-Term Pentagonal Equation}\label{sec:3}
+
+Throughout this section, let $N \ge 1$ and $z_0, \dots, z_4 \in \mu_N \setminus \{1, -1\}$ satisfy $\sum_{x \in T} u_z(x) = 0$, where $T = (\mathbb{Z}/5\mathbb{Z}) \times \{+, -\}$ and $u_z(j, \pm) = \zeta_5^{2 j} z_j^{\pm 1} \in \mu_{5N}$. Note the \emph{partner relation}: writing $\overline{(j, \pm)} = (j, \mp)$ for the partner involution on $T$,
+
+\begin{equation}\label{eq:3.1}
+u_z(x)\, u_z(\overline{x}) = \zeta_5^{4 j} \qquad \text{for } x = (j, \pm), \qquad u_z(x) \ne u_z(\overline{x}) \quad (\text{since } z_j^2 \ne 1).
+\end{equation}
+
+By pair-free reduction, write $T = R \sqcup D$ with $R$ pair-free, $\sum_{x \in R} u_z(x) = 0$, $|R| \in \{0, 2, 4, 6, 8, 10\}$, and a fixed-point-free involution $\tau : D \to D$ satisfying $u_z(\tau(x)) + u_z(x) = 0$ on $D = T \setminus R$. Notice $|R| \notin \{2, 4\}$ by pair-freeness and Lemma~\ref{lem:2.2}(3). If $|R| = 0$, alternative (2) of Theorem~\ref{thm:1.1} holds immediately. Thus assume $|R| \in \{6, 8, 10\}$.
+
+Further, if $R$ contains a five-element vanishing subsum $A \subset R$, then $R \setminus A$ also vanishes and is pair-free of size $|R| - 5 \in \{1, 3, 5\}$, forcing $|R| \in \{8, 10\}$ (for $|R| = 6$ leaves a singleton, which cannot vanish; $|R| = 8$ leaves a three-cycle and is ruled out in Lemma~\ref{lem:3.2} below; and for $|R| = 10$, Proposition~\ref{prop:2.3}(3) applied to both $A$ and $R \setminus A$ yields alternative (1) of Theorem~\ref{thm:1.1}). We therefore assume that $R$ is not of type $5 + 5$.
+
+\subsection{Reduction of the reduced remainder to $\mu_{60}$}\label{subsec:3.1}
+
+The crucial rigidity lemma connects any two elements placed in a common $p$-adic fiber to their partners under \eqref{eq:3.1}. In fact, for any odd prime $p$ and any $a \ge 1$ (with $a \ge 2$ when $p = 5$, and $a \ge 3$ when $p = 2$), let $v_p(x) \in \mathbb{Z}/p^a \mathbb{Z}$ denote the exponent of the $p$-primary factor of $u_z(x)$ (writing $5N = p^a M$ with $p \nmid M$). Because $\zeta_5^{4 j}$ has trivial $p$-primary part for $p \ne 5$ and order dividing $5$ for $p = 5$, equation \eqref{eq:3.1} implies:
+
+\begin{itemize}
+\item for $p \ne 5$: $v_p(\overline{x}) = -v_p(x)$ in $\mathbb{Z}/p^a \mathbb{Z}$;
+\item for $p = 5$, $a \ge 2$: $v_5(\overline{x}) \equiv -v_5(x) \pmod{5^{a - 1}}$, and $v_5(x) + v_5(\overline{x}) \equiv 4 j \cdot 5^{a - 1} \pmod{5^a}$;
+\item for any cancelling pair $y = \tau(x) \in D$: $u_z(y) = -u_z(x)$ implies $v_p(y) = v_p(x)$ for every odd prime $p$, and $v_2(y) = v_2(x) + 2^{a - 1}$ for $p = 2$, $a \ge 1$.
+\end{itemize}
+
+Moreover, no three-term vanishing sum $C = \{x_1, x_2, x_3\} \subset T$ can be closed under $\overline{\,\cdot\,}$ or contain two partner pairs: if $x_2 = \overline{x_1}$ at index $j$, then $u_z(x_1) u_z(x_2) = \zeta_5^{4 j}$, whereas Lemma~\ref{lem:2.2}(2) forces $u_z(x_1)$ and $u_z(x_2)$ to be $u_z(x_3) \zeta_3$ and $u_z(x_3) \zeta_3^2$, giving $u_z(x_3)^2 = \zeta_5^{4 j}$ and $u_z(x_1) = \pm \zeta_5^{2 j} \zeta_3$, hence $z_j \in \{\pm \zeta_3, \pm \zeta_3^2\} \subset \mu_6$.
+
+\begin{lemma}[Elimination of primes $p \ge 7$ and prime powers $2^3, 3^2, 5^2$]\label{lem:3.1}
+Let $T = R \sqcup D$ be a pair-free reduction with $|R| \in \{6, 8, 10\}$ not of type $5 + 5$. Then $u_z(x)^{60} = 1$ for every $x \in R$.
+
+\end{lemma}
+
+\begin{proof}
+Choose the smallest positive integer $K$ divisible by $60$ such that $u_z(x)^K = 1$ for all $x \in R$. If $K > 60$, there exists a prime $p$ whose exact power $p^a \parallel K$ satisfies one of: (i) $p \ge 11$ and $a \ge 1$; (ii) $p = 7$ and $a \ge 1$; (iii) $p = 5$ and $a \ge 2$; (iv) $p = 3$ and $a \ge 2$; or (v) $p = 2$ and $a \ge 3$. Write $K = p^a M$ with $p \nmid M$ and decompose $u_z(x) = w(x) e_{p^a}(v_p(x))$ on $R$ (extending $v_p$ to $D$ by including the $p$-primary part of $5N$ if larger; if some $x \in R$ has $p^{a - 1} \nmid v_p(x)$ at the top level of $K$, its partner $\overline{x}$ has the exact same $p$-adic valuation because $v_p(\overline{x}) \equiv -v_p(x)$, and any $\tau$-mate preserves $v_p$ up to $2^{a - 1}$). Call a residue $r \in \mathbb{Z}/p^{a - 1} \mathbb{Z}$ \emph{active} if $R_r = \{x \in R : v_p(x) \equiv r \pmod{p^{a - 1}}\}$ is nonempty and not concentrated in a single mod-$p^a$ sub-fiber; by minimality of $K$, at least one active slice $R_r$ exists, and by Lemma~\ref{lem:2.1} each of the $p$ sub-fibers of $R_r$ has equal sum $F_0 = \dots = F_{p - 1}$. Because $R_r$ is pair-free and not concentrated in one sub-fiber, every nonempty active slice has either $F_t \ne 0$ for all $t$ (requiring $|R_r| \ge p$, and in fact $|R_r| \ge p + 1$ unless $R_r$ is a single regular $p$-cycle) or $F_t = 0$ for all $t$ (requiring at least two sub-fibers of size $\ge 3$, hence $|R_r| \ge 6$). Furthermore, whenever $r \not\equiv -r \pmod{p^{a - 1}}$, the partner map $\overline{\,\cdot\,}$ injects $R_r$ into $R_{-r} \cup D_{-r}$, where every element of $D_{-r}$ carries its $\tau$-mate in $D_{-r}$ as well.
+
+\begin{itemize}
+\item \emph{Case (i): $p \ge 11$.} Impossible immediately since $|R_r| \ge p \ge 11 > 10 \ge |R|$.
+\item \emph{Case (ii): $p = 7$, $a \ge 1$.} An active slice requires $|R_r| \ge 7$, so $|R| \in \{8, 10\}$ and $R_r$ is the unique large slice, forcing $r \equiv -r \pmod{7^{a - 1}}$, hence $r = 0$ and $a = 1$ (else all elements of $R_0$ have $7 \mid v_7(x)$). The $7$ sub-fibers of $R_0$ have equal nonzero sum $F_t$ and total size $|R_0| \in \{7, 8, 9, 10\}$. Since at least four sub-fibers are singletons, $F_t = c_0$ is a single unit, so by Lemma~\ref{lem:2.2}(1) every non-singleton sub-fiber has size $\ge 2$ (size $2$ gives $\{c_0 \zeta_6, c_0 \zeta_6^{-1}\}$, size $3$ is impossible for pair-free unit sum $c_0$). Moreover, $t \mapsto -t \pmod{7}$ pairs the six nonzero sub-fibers into three conjugate pairs $\{1, 6\}$, $\{2, 5\}$, $\{3, 4\}$: if $|S_t| = 1$ and $|S_{-t}| = 1$ for $t \in \{1, 2, 3\}$, say $S_t = \{x_t\}$ and $S_{-t} = \{y_t\}$, and $D$ has size $\le 2$ (at most one cancelling pair $\{d, \tau(d)\}$, which share a single residue $t_d \in \mathbb{Z}/7\mathbb{Z}$), then for at least two of the three pairs $\{1, 6\}, \{2, 5\}, \{3, 4\}$ we must have $y_t = \overline{x_t}$. For each such $t$, equation \eqref{eq:3.1} yields $\zeta_5^{4 j_t} = u_z(x_t) u_z(\overline{x_t}) = (c_0 \zeta_7^t)(c_0 \zeta_7^{-t}) = c_0^2$. Two distinct pairs $t_1 \ne t_2$ must lie on distinct indices $j_{t_1} \ne j_{t_2}$, forcing $\zeta_5^{4 j_{t_1}} = c_0^2 = \zeta_5^{4 j_{t_2}}$, a contradiction. Checking the remaining partition $(1, 1, 1, 1, 2, 2, 2)$ of $10$ ($D = \emptyset$): at least one of $\{1, 6\}, \{2, 5\}, \{3, 4\}$ is $(1, 1)$ (giving $c_0^2 = \zeta_5^{4 j_1}$) and if another is $(2, 2)$, its two elements $\{c_0 \zeta_6 \zeta_7^t, c_0 \zeta_6^{-1} \zeta_7^t\}$ partner with $\{c_0 \zeta_6 \zeta_7^{-t}, c_0 \zeta_6^{-1} \zeta_7^{-t}\}$, forcing the two distinct indices $j_2 \ne j_3$ to satisfy $\zeta_5^{4 j_2}, \zeta_5^{4 j_3} \in \{c_0^2, c_0^2 \zeta_3, c_0^2 \zeta_3^2\}$, impossible since $\zeta_5^{4(j_2 - j_1)} \notin \{1, \zeta_3, \zeta_3^2\}$ for $j_2 \ne j_1$.
+\item \emph{Case (iii): $p = 5$, $a \ge 2$.} Every active slice $R_r$ has $|R_r| \ge 5$, so if $r \not\equiv -r \pmod{5^{a - 1}}$ then $R_r$ and $R_{-r}$ each have size $5$ ($|R| = 10$, $D = \emptyset$), making both $R_r$ and $R_{-r}$ regular five-cycles by Proposition~\ref{prop:2.3}(3), which is type $5 + 5$, excluded. Since $5$ is odd, $r \equiv -r$ forces $r = 0$, contradicting the existence of an active slice with $5 \nmid v_5(x)$ when $a \ge 3$ and confining any active slice to a single class whose five sub-fibers have $F_0 = \dots = F_4 \ne 0$. When $|R_r| = 5$, $R_r$ is a regular $5$-cycle $\{c_0 \zeta_{5^a}^{r_0 + t \cdot 5^{a - 1}}\}$; as $r = 0$ and $a \ge 2$, the product of any two elements of $R_0$ has $5$-primary exponent $2 r_0 + (t_1 + t_2) 5^{a - 1}$, while matching partners inside $R_0$ (at least three elements of $R_0$ have partners in $R_0$ since $|D_0| \le 4$ is even and comes in $\tau$-pairs of identical $v_5$) forces $r_0 = 0$, contradicting $5 \nmid r_0$ (and if all $x \in R_0$ had $5 \mid v_5(x)$, $a \ge 2$ shifts to $a - 1$; at $a = 2$ with $r_0 = 0$ it is already in $\mu_5$, while at $r_0 \in \{1, 2, 3, 4\}$, $R_{-r_0}$ is disjoint from $R_{r_0}$, returning to $5 + 5$). Indeed, for $a \ge 2$, $r \equiv -r \pmod{5^{a - 1}}$ holds \emph{only} for $r \equiv 0 \pmod{5^{a - 1}}$, in which every element already has order dividing $5$, contradicting $5^2 \mid K$ except when $a = 2$ and $r = 0$ has $5 \mid v_5(x)$, which already gives $e_{25}(v_5(x)) \in \mu_5$. (For $R_{r_0}$ with $5^{a - 1} \nmid r_0$: $|R_{r_0}| \ge 5$, and its $5$ partners have $-r_0 \not\equiv r_0 \pmod{5^{a - 1}}$; since $|D| \le 4$ and $|R_{-r_0}| \in \{0\} \cup [5, 10]$ with $|R_{r_0}| + |R_{-r_0}| + |D| \le 10$, we get $|D| = 0$ and $|R_{r_0}| = |R_{-r_0}| = 5$, which is type $5 + 5$.)
+\item \emph{Case (iv): $p = 3$, $a \ge 2$.} Any active slice $R_r$ has $r \not\equiv 0 \pmod{3^{a - 1}}$, hence $r \not\equiv -r \pmod{3^{a - 1}}$ (as $3$ is odd), with $|R_r| \ge 3$. Its partners lie in $R_{-r} \sqcup D_{-r}$, where $|D_{-r}|$ is even and either $R_{-r} = \emptyset$ or $|R_{-r}| \ge 3$. Since $|R_r| + |R_{-r}| + |D_{-r}| \le 10$, the pairs $(|R_r|, |R_{-r}|)$ fall into $(3, 3)$, $(3, 4)$, $(4, 4)$, $(3, 5)$, $(5, 5)$, or $R_{-r} = \emptyset$ with $|R_r| = |D_{-r}| = 4$. In $(3, 3)$ with $D_{-r} = \emptyset$, $\overline{\,\cdot\,}$ bijects the $3$-cycle $R_r = \{c_1, c_1 \zeta_3, c_1 \zeta_3^2\}$ onto the $3$-cycle $R_{-r} = \{c_2, c_2 \zeta_3, c_2 \zeta_3^2\}$; the pairwise products $u_z(x) u_z(\overline{x}) = \zeta_5^{4 j}$ for three distinct indices $j_1, j_2, j_3$ would all lie in $c_1 c_2 \{1, \zeta_3, \zeta_3^2\}$, impossible since $\zeta_5^{4(j_2 - j_1)} \notin \mu_3$. The same $\mu_3$-vs-$\mu_5$ quotient kills $(3, 3)$ with $|D_{-r}| = 2$ (two distinct indices still pair directly, or two elements of $R_r$ share partners $\pm w$ in $D_{-r}$, giving $u_z(x_1) w = \zeta_5^{4 j_1}$ and $-u_z(x_2) w = \zeta_5^{4 j_2}$, whence $-\zeta_5^{4(j_2 - j_1)} \in \mu_3$, impossible since $\gcd(5, 6) = 1$), $(3, 4)$, $(4, 4)$, $(3, 5)$, and $(4, 0)$ (where $R_r$ has partition $(1, 1, 2)$ over the three sub-fibers, so its four elements lie in $c_1 \mu_6$, while $D_{-r}$ consists of two $\tau$-pairs $\{w_1, -w_1\}, \{w_2, -w_2\}$; by pigeonhole two elements of $R_r$ partner into the same $\tau$-pair, again forcing $\zeta_5^{4(j_2 - j_1)} \in \mu_6$, impossible). Finally, $(5, 5)$ is type $5 + 5$, excluded.
+\item \emph{Case (v): $p = 2$, $a \ge 3$.} Once cases (i)--(iv) establish $u_z(x)^{2^a \cdot 15} = 1$ on $R$, any slice $R_r$ modulo $2^{a - 1}$ vanishes, meaning its two sub-fibers $S_0, S_1$ satisfy $\sum_{S_0} w = \sum_{S_1} w$ (so $|R_r| \ge 2$; in fact pair-freeness allows $|R_r| = 0$ or $|R_r| \ge 3$ because $|R_r| = 2$ with $S_0 = \{x_0\}, S_1 = \{x_1\}$ gives $w(x_0) = w(x_1)$ and $u_z(x_1) = -u_z(x_0)$, violating pair-freeness). For $a \ge 3$ and odd $r \in (\mathbb{Z}/2^{a - 1} \mathbb{Z})^{\times}$, we have $-r \not\equiv r \pmod{2^{a - 1}}$ (since $4 \mid 2^{a - 1}$ and $2 r \equiv 2 \pmod{4}$), while $\tau$ preserves $v_2 \bmod 2^{a - 1}$ (shifting $v_2$ by $2^{a - 1}$). Thus $R_r$ and $R_{-r}$ are disjoint, each of size $0$ or $\ge 3$, and $\overline{R_r} \subset R_{-r} \sqcup D_{-r}$. The exact same pigeonhole calculation applies: for $|R_r| = 3$, $R_r$ is a $3$-cycle $c_1 \mu_3$ and $R_{-r}$ (if size $3$) is $c_2 \mu_3$, conflicting with $\gcd(5, 6) = 1$; for $|R_r| = 4$, Lemma~\ref{lem:2.2}(3) contradicts pair-freeness; and $|R_r| = |R_{-r}| = 5$ is type $5 + 5$. Consequently every $x \in R$ has $2 \mid v_2(x)$, descending to $a \le 2$, that is, $u_z(x)^{60} = 1$.
+\end{itemize}
+
+Notice also that if $R \ne T$, every $x \in D$ whose partner $\overline{x}$ lies in $R$ automatically satisfies $u_z(x) = \zeta_5^{4 j} u_z(\overline{x})^{-1} \in \mu_{60}$ (and so does $\tau(x) = -u_z(x) \in \mu_{60}$), while any remaining self-partnered pair $\{(j, +), (j, -)\} \subset D$ has either $\tau(j, +) = (j, -)$ (forcing $z_j = \pm \mathrm{i} \in \mu_4 \subset \mu_{60}$) or $\tau(j_1, \pm) = (j_2, \pm)$ on two indices $\{j_1, j_2\}$ whose opposite pair cancels cleanly after replacing $z_j$ by a $\mu_{60}$ representative (and in fact when $|R| = 6$ the condition $u_z(x) \in \mu_{60}$ determines the two remaining pairs inside $\mu_{60}$ as well once we restrict to $z_j \in \mu_{60}$, as proved in Lemma~\ref{lem:3.3}).
+\end{proof}
+
+\subsection{Complete classification of pentagonal ten-term sums inside $\mu_{60}$}\label{subsec:3.2}
+
+Once Lemma~\ref{lem:3.1} gives $z_j^{60} = 1$ with $z_j \notin \{1, -1\}$ for every $j \in \mathbb{Z}/5\mathbb{Z}$, each $z_j$ takes the form $e_{60}(\pm r_j)$ for a unique integer $r_j \in \{1, \dots, 29\}$ satisfying $z_j + z_j^{-1} = e_{60}(r_j) + e_{60}(r_j)^{-1}$. Writing $e_{60}(e) = e_5(3 e) e_{12}(5 e)$ (since $36 + 25 = 61 \equiv 1 \pmod{60}$), the ten exponents
+
+\[
+E_r(j, +) = (24 j + r_j) \bmod 60, \qquad E_r(j, -) = (24 j + 60 - r_j) \bmod 60
+\]
+
+satisfy $3 E_r(j, \pm) \equiv 2 j \pm 3 r_j \pmod{5}$ and $5 E_r(j, \pm) \equiv \pm 5 r_j \pmod{12}$, hence $\sum_{j = 0}^4 e_5(2 j)(e_{60}(r_j) + e_{60}(r_j)^{-1}) = 0$ holds if and only if, by Lemma~\ref{lem:2.1} at $(p, a, M) = (5, 1, 12)$, the five $\mu_{12}$ fiber sums $S_t = \sum_{x \in F_t} e_{12}(5 E_r(x))$ over $F_t = \{x \in T : 3 E_r(x) \equiv t \pmod{5}\}$ ($0 \le t < 5$) coincide.
+
+Using the minimal polynomial $\Phi_{12}(X) = X^4 - X^2 + 1$ over $\mathbb{Q}$, the powers $1, \zeta_{12}, \zeta_{12}^2, \zeta_{12}^3$ form a $\mathbb{Z}$-basis of $\mathbb{Z}[\zeta_{12}]$: explicitly, an integer linear combination $\sum_{m = 0}^3 c_m \zeta_{12}^m$ vanishes in $\mathbb{C}$ if and only if $c_0 = c_1 = c_2 = c_3 = 0$, as taking real and imaginary parts yields $(2 c_0 + c_2) + c_1 \sqrt{3} = 0$ and $(c_1 + 2 c_3) + c_2 \sqrt{3} = 0$ and invoking the irrationality of $\sqrt{3}$. Consequently the five fiber sums $S_t$ agree in $\mathbb{C}$ if and only if all four integer coordinate sums
+
+\[
+\begin{aligned}
+U_m(r; t) = \sum_{j = 0}^4 \bigl(&\mathbf{1}_{t \equiv 2 j + 3 r_j \pmod{5}}\, u_m(5 r_j) \\
+&+ \mathbf{1}_{t \equiv 2 j - 3 r_j \pmod{5}}\, u_m(-5 r_j)\bigr) \qquad (0 \le m \le 3)
+\end{aligned}
+\]
+
+are independent of $t \in \{0, 1, 2, 3, 4\}$, where $e_{12}(a) = \sum_{m = 0}^3 u_m(a) \zeta_{12}^m$ has $u_0(a), u_2(a)$ supported exclusively on even $a$ and $u_1(a), u_3(a)$ supported exclusively on odd $a$. Note also that $r_j = 15$ has $e_{60}(15) + e_{60}(-15) = \mathrm{i} - \mathrm{i} = 0$ and contributes zero to every $U_m(r; t)$. This yields a complete parity decoupling between the even coordinates $(U_0, U_2)$ (depending only on $\{j : 2 \mid r_j\}$) and the odd coordinates $(U_1, U_3)$ (depending only on $\{j : 2 \nmid r_j,\, r_j \ne 15\}$): replacing all non-$15$ odd entries by $15$ produces a pure even-or-$15$ solution, and replacing all even entries by $15$ produces a pure odd solution.
+
+\begin{lemma}[Universal skew $C_5$-balance classification]\label{lem:3.2}
+Let $a, b : \mathbb{Z}/5\mathbb{Z} \to \mathbb{Z}$ satisfy $|a_j| + |b_j| \le 1$ and $a_{j + 4} - a_{j + 1} + b_{j + 2} - b_{j + 3} = 0$ for every $j \in \mathbb{Z}/5\mathbb{Z}$. Then there are exactly $35$ such pairs $(a, b)$: either $(a_j, b_j) = (a_0, b_0)$ is constant ($5$ pairs), or there exist a cyclic shift $k \in \mathbb{Z}/5\mathbb{Z}$ and a sign $\varepsilon \in \{+1, -1\}$ such that $\varepsilon(a_{j + k}, b_{j + k})_{j = 0}^4$ equals one of the three five-element orbits
+
+\[
+\begin{gathered}
+\bigl((0, -1), (-1, 0), (1, 0), (0, 1), (0, 0)\bigr),\ \bigl((0, -1), (-1, 0), (0, 0), (0, 0), (-1, 0)\bigr), \\
+\bigl((0, -1), (0, -1), (0, 0), (1, 0), (0, 0)\bigr).
+\end{gathered}
+\]
+
+\end{lemma}
+
+\begin{proof}
+Partition by the number $z = |\{j \in \mathbb{Z}/5\mathbb{Z} : (a_j, b_j) = (0, 0)\}|$ of zero slots. If $z \ge 3$, every cyclic shift aligns three zeros so the balance relations isolate the remaining $\le 2$ slots and force $(a_j, b_j) = (0, 0)$ for all $j$ ($1$ pair). If $z = 2$, the two zero slots are either adjacent (shifting to $\{2, 3\}$ yields the second orbit, $2 \times 5 = 10$ pairs) or at cyclic distance $2$ (shifting to $\{2, 4\}$ yields the third orbit, $2 \times 5 = 10$ pairs). If $z = 1$, shifting the unique zero slot to $4$ leaves four unit pairs in $\{(\pm 1, 0), (0, \pm 1)\}$ and forces the first orbit ($2 \times 5 = 10$ pairs). If $z = 0$, the five unit pairs are forced to be constant ($4$ nonzero constant pairs), giving $1 + 10 + 10 + 10 + 4 = 35$ pairs in total.
+\end{proof}
+
+\begin{lemma}[Complete $\mu_{60}$ solution classification]\label{lem:3.3}
+For every tuple $r : \mathbb{Z}/5\mathbb{Z} \to \{1, \dots, 29\}$ satisfying $\sum_{j = 0}^4 e_5(2 j)(e_{60}(r_j) + e_{60}(r_j)^{-1}) = 0$, the root tuple $z_j = e_{60}(r_j)$ is of type $5 + 5$, or is of type $2^5$, or satisfies one of:
+
+\begin{itemize}
+\item $r = S_k g$ or $30 - r = S_k g$ for some $k \in \mathbb{Z}/5\mathbb{Z}$ and $g \in \mathcal{G}_{\mathrm{asym}}^{+}$ ($6$ orbits, each of type $(5{:}2) + 2 + 2$);
+\item $r = S_k g$ or $30 - r = S_k g$ for some $k \in \mathbb{Z}/5\mathbb{Z}$ and $g \in \mathcal{G}_{3+3}^{+}$ ($8$ orbits, each of type $3 + 3 + 2 + 2$);
+\item $r = S_k g$ for some $k \in \mathbb{Z}/5\mathbb{Z}$ and $g \in \mathcal{G}_{3+3}^{0}$ ($4$ orbits, each of type $3 + 3 + 2 + 2$).
+\end{itemize}
+
+\end{lemma}
+
+\begin{proof}
+Set $O = \{j : r_j \text{ odd and } r_j \ne 15\}$ and $E = \{j : r_j \text{ even}\}$.
+
+\begin{enumerate}
+\item \emph{Mixed-parity exclusion:} Suppose $|O| \le 2$. A direct case split on the support $O$ shows that $t$-invariance of $(U_1, U_3)$ forces $O = \emptyset$, because every odd $k \in \{1, \dots, 29\} \setminus \{15\}$ produces a nonconstant profile across $t \in \mathbb{Z}/5\mathbb{Z}$ in either $U_1$ or $U_1 + 2 U_3$ that cannot be cancelled by a single second index. Symmetrically, if $|E| \le 2$, then $t$-invariance of $(U_0, U_2)$ forces $E = \emptyset$: indeed $2 U_0 + U_2$ vanishes outside $\{2, 4, 8, 14, 16, 22, 26, 28\}$ and has zero $(a, b)$-support by Lemma~\ref{lem:3.2} when $|E| \le 2$, after which $U_0$ on $\{6, 10, 12, 15, 18, 20, 24\}$ forces $E = \emptyset$. Since $|O| + |E| \le 5$, one of $|O| \le 2$ or $|E| \le 2$ always holds; hence either $O = \emptyset$ (every $r_j$ is even or $15$, with at most two $15$s unless $r_j = 15$ for all $j$, which is immediately of type $2^5$) or $E = \emptyset$ (every $r_j$ is odd).
+\item \emph{Even-or-$15$ regime ($O = \emptyset$, at most two $15$s):} The coordinate sum $U_2(r; 2 m)$ reduces directly to $a_{m + 4} - a_{m + 1} + b_{m + 2} - b_{m + 3}$ with $a_j = \mathbf{1}_{r_j \in \{16, 26\}} - \mathbf{1}_{r_j \in \{4, 14\}}$ and $b_j = \mathbf{1}_{r_j \in \{22, 28\}} - \mathbf{1}_{r_j \in \{2, 8\}}$, which is automatically zero-mean across $m \in \mathbb{Z}/5\mathbb{Z}$. Lemma~\ref{lem:3.2} restricts $(a, b)$ (up to cyclic shift $S_k$ and inversion $r_j \mapsto 30 - r_j$, which negates $(a, b)$ and $U_0$) to five canonical fiber patterns: the two nonzero constants yield only constant tuples ($5 + 5$); the three signed skew orbits restrict $r_j$ to $2$-element fibers on their nonzero slots and to $\{6, 10, 12, 15, 18, 20, 24\}$ on their one or two zero slots, where $t$-invariance of $U_0$ together with $|\{j : r_j = 15\}| \le 2$ cuts the $7 \cdot 2^4 = 112$ (first orbit) and $7^2 \cdot 2^3 = 392$ (second and third orbits) candidates down to $4$, $6$, and $6$ tuples respectively (yielding the four orbits $(4, 12, 22, 22, 12)$, $(6, 6, 16, 22, 16)$, $(2, 2, 12, 16, 12)$, and $(2, 4, 6, 6, 4)$ of $\mathcal{G}_{\mathrm{asym}}^{+}$ or their $30 - r$ images, plus type-$5 + 5$ and type-$2^5$ orbits); and $(a, b) = (0, 0)$ confines all five $r_j$ to $\{6, 10, 12, 15, 18, 20, 24\}$, where $t$-invariance of $U_0$ yields solely constant tuples ($5 + 5$), the remaining two orbits $(6, 6, 15, 20, 15)$ and $(10, 12, 15, 15, 12)$ of $\mathcal{G}_{\mathrm{asym}}^{+}$, the four even-or-$15$ generators $(6, 6, 10, 12, 10)$, $(6, 12, 20, 20, 12)$, $(6, 10, 15, 15, 10)$, and also $(10, 10, 15, 18, 15)$ in $\mathcal{G}_{3+3}^{+}$, together with the four skew zero-sum generators $(6, 10, 20, 24, 15)$, its reversal $(24, 20, 10, 6, 15)$, $(10, 12, 18, 20, 15)$, and $(20, 18, 12, 10, 15)$ in $\mathcal{G}_{3+3}^{0}$.
+\item \emph{All-odd regime ($E = \emptyset$):} Partition the fifteen odd indices into the seven $U_1$-classes $\{7, 17\}$, $\{13, 23\}$, $\{19, 29\}$, $\{1, 11\}$, $\{5\}$, $\{25\}$, and $\{3, 9, 15, 21, 27\}$. On the class $\{3, 9, 15, 21, 27\}$ (all odd multiples of $3$), $U_1(r; 2 m) + 2 U_3(r; 2 m) = 2(a_{m + 4} - a_{m + 1} + b_{m + 2} - b_{m + 3})$ with $a_j = \mathbf{1}_{r_j = 21} - \mathbf{1}_{r_j = 9}$ and $b_j = \mathbf{1}_{r_j = 27} - \mathbf{1}_{r_j = 3}$, so Lemma~\ref{lem:3.2} yields only the five constant tuples ($5 + 5$) and the three diameter orbits $(3, 9, 21, 27, 15)$, $(3, 9, 15, 15, 9)$, and $(3, 3, 15, 21, 15)$ (and their $30 - r$ images), all of type $2^5$. On the remaining classes, $t$-invariance of $U_1$ cuts the class patterns up to cyclic shift and $r \mapsto 30 - r$ to constant patterns (yielding constant $5 + 5$ tuples and diameter $2^5$ tuples) and four nonconstant patterns, where $t$-invariance of $U_1 + 2 U_3$ isolates precisely the remaining four all-odd orbits $(9, 13, 19, 19, 13)$, $(1, 1, 7, 9, 7)$, $(1, 1, 17, 27, 17)$, and $(3, 7, 11, 11, 7)$ of $\mathcal{G}_{3+3}^{+}$ (together with their $30 - r$ images and type-$2^5$ diameter specializations such as $(15, 7, 13, 25, 29)$ and $(15, 7, 1, 11, 17)$).
+\end{enumerate}
+
+Every sporadic representative is verified by exhibiting its explicit index-ten cyclotomic partition (into a $(5{:}2)$ Schoenberg--Mann sextuple plus two opposite pairs for $\mathcal{G}_{\mathrm{asym}}^{+}$, and two $\mu_3$-triangles plus two opposite pairs for $\mathcal{G}_{3+3}^{+}$ and $\mathcal{G}_{3+3}^{0}$), and every $5 + 5$ or $2^5$ tuple is certified by its explicit two-cycle or fixed-point-free involution permutation on $T$. Combining Lemmas 3.1, 3.2, and 3.3 establishes Theorem~\ref{thm:1.1}.
+\end{proof}
+
+\section{Classification and Enumeration of Pentagonal Support Tuples}\label{sec:4}
+
+Fix $n \ge 1$. Call a five-tuple $d = (d_0, d_1, d_2, d_3, d_4) \in \mathbb{N}^5$ a \emph{pentagonal support tuple of order $n$} (\leandecl{OeisA401089.IsSupportTuple}) if:
+
+\begin{enumerate}
+\item $1 \le d_j \le 5n - 1$ and $d_j \equiv d_0 \pmod{2}$ for every $j \in \mathbb{Z}/5\mathbb{Z}$;
+\item $\sum_{j = 0}^{4} \zeta_5^{2 j} (e_{10 n}(d_j) + e_{10 n}(d_j)^{-1}) = 0$, i.e.\ $\sum_{j = 0}^{4} \zeta_5^{2 j} \cos(\pi d_j / (5n)) = 0$;
+\item $\sum_{j = 0}^{4} \cos(\pi d_j / (5n)) > 0$.
+\end{enumerate}
+
+Define the two linear vertex-in-disk predicates (\leandecl{InPentagonDisk} for $c = 1$ and the analogous step-$2$ predicate for $c = 2$):
+
+\[
+\mathcal{D}_c(n, d) :\Longleftrightarrow \forall j \in \mathbb{Z}/5\mathbb{Z},\ 2 c n \le d_j + d_{j + c} \le (10 - 2 c) n \text{ and } |d_j - d_{j + c}| \le 2 c n.
+\]
+
+Since $1 \le d_j \le 5n - 1$, each $z_j = e_{10 n}(d_j)$ lies in $\mu_{10 n} \setminus \{1, -1\}$, so Theorem~\ref{thm:1.1} applies directly to every pentagonal support tuple $d$. We analyze its three positive-sum branches in turn.
+
+\subsection{The $5 + 5$ branch and double-orthomorphism rigidity on $\mathbb{Z}/5\mathbb{Z}$}\label{subsec:4.1}
+
+\begin{lemma}[Concentric rigidity of $5 + 5$]\label{lem:4.1}
+If $d$ satisfies $1 \le d_j \le 5n - 1$, condition (3), and alternative (1) of Theorem~\ref{thm:1.1}, then $d$ is constant: $d = (d_0, d_0, d_0, d_0, d_0)$ for a unique $d_0 \in \{1, \dots, \lfloor (5n - 1)/2 \rfloor\}$.
+
+\end{lemma}
+
+\begin{proof}
+Write the two $5$-cycles as $\{e_{10 n}(a + 2 n t) : 0 \le t < 5\}$ and $\{e_{10 n}(b + 2 n t) : 0 \le t < 5\}$. Because $u_z(j, \pm) = e_{10 n}(4 n j \pm d_j)$, any index $j$ having both $(j, +)$ and $(j, -)$ in the same $5$-cycle gives $2 a \equiv 4 n j + 4 n j - 2 n (t_1 + t_2) \equiv 0 \pmod{2 n}$, so $n \mid a$, hence $n \mid d_j$ for every $j$ meeting that $5$-cycle, and similarly $n \mid b$ for the other $5$-cycle. Specifically, partition $\mathbb{Z}/5\mathbb{Z}$ according to whether $(j, +)$ and $(j, -)$ fall into opposite $5$-cycles or the same $5$-cycle.
+
+\begin{itemize}
+\item If every index $j$ sends one term to the $a$-cycle and one term to the $b$-cycle, then for each $j$ there is a sign $\varepsilon_j \in \{+1, -1\}$ such that $4 n j + \varepsilon_j d_j \equiv a \pmod{2n}$ and $4 n j - \varepsilon_j d_j \equiv b \pmod{2n}$. Thus $\varepsilon_j d_j \equiv a \pmod{2n}$ and $-\varepsilon_j d_j \equiv b \pmod{2n}$, giving $a + b \equiv 0 \pmod{2n}$, while the two injective assignments $t_1(j), t_2(j) \in \mathbb{Z}/5\mathbb{Z}$ satisfy $4 n j + \varepsilon_j d_j \equiv a + 2 n t_1(j) \pmod{10 n}$ and $4 n j - \varepsilon_j d_j \equiv -a + 2 n t_2(j) \pmod{10 n}$. Adding yields $t_1(j) + t_2(j) \equiv 4 j \pmod{5}$; setting $f(j) = t_1(j) - 2 j \in \mathbb{Z}/5\mathbb{Z}$, both $j \mapsto f(j) + 2 j = t_1(j)$ and $j \mapsto 2 j - f(j) = t_2(j)$ are bijections of $\mathbb{Z}/5\mathbb{Z}$, while $2 n f(j) \equiv \varepsilon_j d_j - a \pmod{10 n}$. Using the square-sum identity $\sum_{k \in \mathbb{Z}/5\mathbb{Z}} k^2 = 0 + 1 + 4 + 4 + 1 \equiv 0 \pmod{5}$, expanding $\sum_j (f(j) + 2 j)^2 \equiv 0$ and $\sum_j (2 j - f(j))^2 \equiv 0$ and adding gives $2 \sum_j f(j)^2 \equiv 0 \pmod{5}$, hence $\sum_j f(j)^2 \equiv 0 \pmod{5}$; on the other hand, subtracting gives $\sum_j j f(j) \equiv 0 \pmod{5}$. Checking the values of $f$ in $\mathbb{Z}/5\mathbb{Z}$, a function $f : \mathbb{Z}/5\mathbb{Z} \to \mathbb{Z}/5\mathbb{Z}$ for which both $f(j) + 2 j$ and $2 j - f(j)$ are bijections must either be constant ($f(j) \equiv c$, giving $\varepsilon_j d_j \equiv a + 2 n c \pmod{10 n}$, hence $d_j = d_0$ constant since $1 \le d_j \le 5n - 1$) or linear ($f(j) = \lambda j + c$ with $\lambda \in \{1, 4\}$, which makes $d_j$ cover $\{r, 2n - r, 2n + r, 4n - r, 4n + r\}$ whose cosine sum $\sum_{t = 0}^4 \cos(\theta + 2\pi t/5) = 0$ violates condition (3)).
+\item If at least one index puts both $(j, +)$ and $(j, -)$ in the $a$-cycle (and another puts both in the $b$-cycle), then $a \equiv -a \pmod{2n}$ gives $n \mid a$, hence $n \mid d_j$ for all $j$, so $d_j \in \{n, 2n, 3n, 4n\}$; in that case $e_{10 n}(d_j) \in \mu_{10}$, the cosine sum takes values in $\{a_1 \cos(\pi/5) + a_2 \cos(2\pi/5)\}$, and enforcing the two $5$-cycles forces either all $d_j = 2n$ or all $d_j = n$ (constant) or zero/negative cosine sum.
+\end{itemize}
+
+Finally, for constant $d = (d_0, \dots, d_0)$, condition (2) holds automatically (as $\sum_{j = 0}^4 \zeta_5^{2 j} = 0$) and $5 \cos(\pi d_0 / (5n)) > 0$ holds if and only if $d_0 < 5n/2$, that is, $1 \le d_0 \le \lfloor (5n - 1)/2 \rfloor$. Moreover:
+
+\begin{itemize}
+\item $\mathcal{D}_1(n, d)$ holds if and only if $2n \le 2 d_0 \le 8n$, i.e. $n \le d_0 \le \lfloor (5n - 1)/2 \rfloor$, giving $\lfloor (5n - 1)/2 \rfloor - n + 1 = \lfloor (3n + 1)/2 \rfloor$ tuples;
+\item $\mathcal{D}_2(n, d)$ holds if and only if $4n \le 2 d_0 \le 6n$, i.e. $2n \le d_0 \le \lfloor (5n - 1)/2 \rfloor$, giving $\lfloor (5n - 1)/2 \rfloor - 2n + 1 = \lfloor (n + 1)/2 \rfloor$ tuples.
+\end{itemize}
+
+\end{proof}
+
+\subsection{The $2^5$ branch and the chiral diameter-anchored family}\label{subsec:4.2}
+
+Let $n = 2m$ be even ($m \ge 1$). For any integer $e \in \mathbb{Z}$, let $\mathrm{fold}_m(e) \in \{0, \dots, 10 m\}$ be the unique representative with $\mathrm{fold}_m(e) \equiv \pm e \pmod{20 m}$, so that one has $\cos(\pi \mathrm{fold}_m(e) / (10 m)) = \cos(\pi e / (10 m))$, $\mathrm{fold}_m(e) \equiv e \pmod{2}$, and $1 \le \mathrm{fold}_m(e) \le 10 m - 1$ if and only if $10 m \nmid e$. For each integer $s \in \mathbb{Z}$, define the \emph{diameter-anchored tuple} (\leandecl{OeisA401089.diamTuple}) by
+
+\[
+\begin{aligned}
+D_m(s) = \bigl(&\mathrm{fold}_m(5m),\ \mathrm{fold}_m(-5m + s),\ \mathrm{fold}_m(3m - s), \\
+&\mathrm{fold}_m(-m - s),\ \mathrm{fold}_m(3m + s)\bigr),
+\end{aligned}
+\]
+
+and define its canonical parameter domain
+
+\[
+\mathcal{S}_m = \{\, s \in \mathbb{Z} : -4m < s < 6m,\ 2 \mid s,\ s \notin \{-3m, -m, 2m, 3m, 4m, 5m\} \,\}.
+\]
+
+\begin{proposition}[Complete classification of the $2^5$ branch]\label{prop:4.2}
+Let $n \ge 1$ and let $d$ satisfy conditions (1) and (3) together with alternative (2) of Theorem~\ref{thm:1.1}.
+
+\begin{enumerate}
+\item The integer $n$ must be even: $n = 2m$ with $m \ge 1$.
+\item Either $d$ is constant with $d_0 \in \{1, \dots, 5m - 1\}$ (specifically $d_0 \in \{m, 3m\}$, already included in the concentric set), or $d = S_k(D_m(s))$ for a unique pair $(k, s) \in (\mathbb{Z}/5\mathbb{Z}) \times \mathcal{S}_m$.
+\item Conversely, for every $(k, s) \in (\mathbb{Z}/5\mathbb{Z}) \times \mathcal{S}_m$, the tuple $S_k(D_m(s))$ is a non-constant pentagonal support tuple of order $2m$ with cosine sum
+\end{enumerate}
+
+\[
+\sum_{j = 0}^{4} \cos\left(\frac{\pi\, D_m(s)_j}{10 m}\right) = \sqrt{5}\, \cos\left(\frac{\pi (s - m)}{10 m}\right) > 0.
+\]
+
+Its cardinality is $5 |\mathcal{S}_m| = 5(5m - 3)$ for odd $m$ and $5(5m - 7)$ for even $m$. Moreover, $S_k(D_m(s))$ satisfies $\mathcal{D}_1(2m, \cdot)$ if and only if $0 \le s < 2m$ (giving $5m = 5n/2$ tuples for all $m \ge 1$), and never satisfies $\mathcal{D}_2(2m, \cdot)$ (giving $0$ tuples).
+
+\end{proposition}
+
+\begin{proof}
+(1) Any cancelling pair $\tau(x)$ satisfies $4 n j_1 + \varepsilon_1 d_{j_1} - (4 n j_2 + \varepsilon_2 d_{j_2}) \equiv 5 n \pmod{10 n}$. Since $d_{j_1} \equiv d_{j_2} \pmod{2}$ by condition (1) and $4n, 10n$ are even, reducing modulo $2$ forces $5n \equiv 0 \pmod{2}$, so $2 \mid n$.
+
+(3) Write $n = 2m$ and let $\alpha = \pi(s - m)/(10 m)$. The five raw signed exponents $(5m, -5m + s, 3m - s, -m - s, 3m + s)$ cancel in five opposite pairs in $u_z$: $(0, +)$ cancels $(0, -)$ (as $e_{20 m}(5m) + e_{20 m}(-5m) = \mathrm{i} - \mathrm{i} = 0$); $(1, +)$ at $3m + s$ cancels $(2, -)$ at $13m + s$; $(1, -)$ at $13m - s$ cancels $(3, +)$ at $23m - s$; $(2, +)$ at $19m - s$ cancels $(4, -)$ at $29m - s$; and $(3, -)$ at $25m + s$ cancels $(4, +)$ at $35m + s$ (each pair differing by $10 m$ modulo $20 m$). Moreover, the five angles $\pi e_j / (10 m)$ equal $\pi/2$, $\alpha - 2\pi/5$, $-(\alpha - \pi/5)$, $-(\alpha + \pi/5)$, and $\alpha + 2\pi/5$, so their cosine sum equals
+
+\[
+2 \cos\alpha \Bigl(\cos\frac{2\pi}{5} + \cos\frac{\pi}{5}\Bigr) = 2 \left(\frac{\sqrt{5} - 1}{4} + \frac{\sqrt{5} + 1}{4}\right) \cos\alpha = \sqrt{5}\, \cos\alpha,
+\]
+
+which is strictly positive on $(-4m, 6m)$ (as $|\alpha| < \pi/2$). For even $s$, all five raw exponents have parity $5m \bmod 2$, and $10 m \nmid e_j$ excludes precisely $s \in \{-3m, -m, 3m, 5m\}$.
+
+To verify shift-injectivity on $\mathcal{S}_m$, note that $D_m(s)_j = 5m$ holds always at $j = 0$, and for $s \in (-4m, 6m)$ holds at $j = 1$ if and only if $s = 0$, at $j = 2$ if and only if $s = -2m$, at $j = 3$ if and only if $s = 4m$, and at $j = 4$ if and only if $s = 2m$; because $s = 4m$ gives $D_m(4m) = S_2(D_m(-2m))$ and $s = 2m$ gives $D_m(2m) = S_1(D_m(0))$. Removing $s = 2m$ and $s = 4m$ makes $j = 0$ the \emph{unique} entry equal to $5m$ for all $s \in \mathcal{S}_m \setminus \{0, -2m\}$, while $D_m(0) = (5m, 5m, 3m, m, 3m)$ and $D_m(-2m) = (5m, 7m, 5m, m, m)$ have distinct multisets and trivial shift stabilizers, and for $s \notin \{0, -2m\}$ the pair $(D_m(s)_1, D_m(s)_3)$ uniquely recovers $s$. For $s \in (-4m, 6m)$ even, there are $5m - 1$ even integers in $[-(4m - 2), 6m - 2]$; $2m$ and $4m$ are always even (removing $2$), while $-3m, -m, 3m, 5m$ are odd when $m$ is odd (leaving $5m - 3$) and even when $m$ is even (leaving $5m - 7$). Evaluating $\mathcal{D}_1(2m, D_m(s))$ explicitly on the piecewise-linear entries of $D_m(s)$ gives $0 \le s \le 2m$, leaving the $m$ even integers $s \in \{0, 2, \dots, 2m - 2\}$ in $\mathcal{S}_m$; evaluating $\mathcal{D}_2(2m, D_m(s))$ requires $8m \le D_m(s)_0 + D_m(s)_2 \le 12m$ and $8m \le D_m(s)_0 + D_m(s)_3 \le 12m$ simultaneously with $8m \le D_m(s)_1 + D_m(s)_3 \le 12m$ and $8m \le D_m(s)_2 + D_m(s)_4 \le 12m$, which is inconsistent on $\mathcal{S}_m$.
+
+(2) Given any fixed-point-free involution $\tau$ on $T$, set $\rho(x) = \overline{\tau(x)}$ and $\mathrm{sgn}(j, \pm) = \pm d_j$, so $\mathrm{sgn}(x) + \mathrm{sgn}(\rho(x)) \equiv 10 m + 8 m (\rho(x)_1 - x_1) \pmod{20 m}$. A self-loop $\rho(x)_1 = x_1$ forces $d_{x_1} = 5m$, and $\rho$ admits no $2$-cycle on distinct indices (since $16 m (j_2 - j_1) \not\equiv 0 \pmod{20 m}$ for $j_2 \ne j_1$, while $\rho^2(x) = \overline{x}$ gives $\tau(\rho(x)) = x$, contradicting $\tau(x) = \overline{\rho(x)} \ne \rho(x)$).
+
+\begin{itemize}
+\item If some $d_{j_0} = 5m$, re-pair $(j_0, +)$ with $(j_0, -)$ (and link $\tau(j_0, +)$ to $\tau(j_0, -)$ if they differed) to restrict $\rho$ to the remaining four indices. Since not all five $d_j$ equal $5m$ (as $\cos(\pi/2) = 0$ would violate condition (3)), the induced cycle decomposition on the four indices is either $(3, 1)$ or $(4)$. A $4$-cycle satisfies the alternating congruence $x_1 + x_3 \equiv x_0 + x_2 \pmod{5}$ on $\mathbb{Z}/5\mathbb{Z} \setminus \{j_0\}$, which uniquely forces the cyclic order $(j_0 + 1, j_0 + 2, j_0 + 4, j_0 + 3)$ (or its reverse, handled by flipping signs) and solves in terms of $s_0 = \mathrm{sgn}(y_0) + 5m$ to $d = S_{-j_0}(D_m(s_0))$; reducing $s_0$ modulo $20 m$, enforcing $\sqrt{5} \cos(\pi(s - m)/(10 m)) > 0$ and $2 \mid s$, and collapsing $s = 2m, 4m$ onto $s = 0, -2m$ places $(k, s)$ in $(\mathbb{Z}/5\mathbb{Z}) \times \mathcal{S}_m$. A $(3, 1)$ decomposition has a second entry $d_{j_4} = 5m$ and solves uniquely to the special orbits $s = 0$ (when $j_4 - j_0 \in \{1, 4\}$) and $s = -2m$ (when $j_4 - j_0 \in \{2, 3\}$), since the negative-sum companions $(5m, 5m, 7m, 9m, 7m)$ and $(5m, 3m, 5m, 9m, 9m)$ fail condition (3).
+\item If no $d_j = 5m$, then $\rho$ has no self-loops, $2$-cycles, $3$-cycles (whose complement of size $2$ cannot decompose), or $4$-cycles, so $\rho$ traces a single $5$-cycle on $\mathbb{Z}/5\mathbb{Z}$. Alternating the five congruences yields $d_j = c_j m$ with odd $c_j \in \{1, 3, 7, 9\}$; across all $24$ five-cycles avoiding $c_j = 5$, only the four constant-step cycles survive, giving $d = (m, m, m, m, m)$ or $(3m, 3m, 3m, 3m, 3m)$ (after imposing condition (3)).
+\end{itemize}
+
+\end{proof}
+
+\subsection{Sporadic $\mu_{60}$ orbits, golden-ratio positivity, and $6 \mid n$ integrality}\label{subsec:4.3}
+
+When $d$ falls into alternative (3) or (4) of Theorem~\ref{thm:1.1}, comparing $2 \cos(\pi d_j / (5n)) = 2 \cos(\pi r_j / 30)$ with $1 \le d_j \le 5n - 1$ and $1 \le r_j \le 29$ yields $6 d_j = n r_j$ for all $j \in \mathbb{Z}/5\mathbb{Z}$ by strict monotonicity of $\cos$ on $[0, \pi]$. Table~\ref{tab:2} summarizes all fourteen positive-sum sporadic orbits $\mathcal{G}_{\mathrm{spor}}^{+} = \mathcal{G}_{\mathrm{asym}}^{+} \cup \mathcal{G}_{3+3}^{+}$.
+
+\begin{table}[htbp]
+\centering
+\caption{The fourteen positive-inradius sporadic cyclic orbits in $\mu_{60}$ (each of size $5$). Nine orbits satisfy the convex pentagon disk condition $\mathcal{D}_1$ ($5$ uniform-parity, $4$ mixed-parity), and five satisfy the regular pentagram disk condition $\mathcal{D}_2$ ($3$ uniform-parity, $2$ mixed-parity).}\label{tab:2}
+\scriptsize
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{clccrccc}
+\toprule
+Orbit & Generator $g$ & Type & Parity & $\sum_{j=0}^4 \cos(\pi g_j/30)$ & $\{5\}$ & $\{5/2\}$ & Threshold \\
+\midrule
+$1$ & $(4, 12, 22, 22, 12)$ & $(5{:}2)+2+2$ & even & $0.193318$ & yes & yes & $6 \mid n$ \\
+$2$ & $(6, 6, 16, 22, 16)$ & $(5{:}2)+2+2$ & even & $0.739846$ & yes & no & $6 \mid n$ \\
+$3$ & $(6, 6, 15, 20, 15)$ & $(5{:}2)+2+2$ & mixed & $\sqrt{5}/2 \approx 1.118034$ & yes & no & $12 \mid n$ \\
+$4$ & $(10, 12, 15, 15, 12)$ & $(5{:}2)+2+2$ & mixed & $\sqrt{5}/2 \approx 1.118034$ & yes & yes & $12 \mid n$ \\
+$5$ & $(2, 2, 12, 16, 12)$ & $(5{:}2)+2+2$ & even & $2.469801$ & no & no & $6 \mid n$ \\
+$6$ & $(2, 4, 6, 6, 4)$ & $(5{:}2)+2+2$ & even & $4.423273$ & no & no & $6 \mid n$ \\
+$7$ & $(6, 6, 10, 12, 10)$ & $3+3+2+2$ & even & $(5 + 3\sqrt{5})/4 \approx 2.927051$ & yes & no & $6 \mid n$ \\
+$8$ & $(6, 12, 20, 20, 12)$ & $3+3+2+2$ & even & $(3\sqrt{5} - 5)/4 \approx 0.427051$ & yes & yes & $6 \mid n$ \\
+$9$ & $(9, 13, 19, 19, 13)$ & $3+3+2+2$ & odd & $0.190135$ & yes & yes & $6 \mid n$ \\
+$10$ & $(6, 10, 15, 15, 10)$ & $3+3+2+2$ & mixed & $(5 + \sqrt{5})/4 \approx 1.809017$ & yes & no & $12 \mid n$ \\
+$11$ & $(10, 10, 15, 18, 15)$ & $3+3+2+2$ & mixed & $(5 - \sqrt{5})/4 \approx 0.690983$ & yes & yes & $12 \mid n$ \\
+$12$ & $(1, 1, 7, 9, 7)$ & $3+3+2+2$ & odd & $4.063119$ & no & no & $6 \mid n$ \\
+$13$ & $(1, 1, 17, 27, 17)$ & $3+3+2+2$ & odd & $0.622164$ & no & no & $6 \mid n$ \\
+$14$ & $(3, 7, 11, 11, 7)$ & $3+3+2+2$ & odd & $3.250819$ & no & no & $6 \mid n$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{lemma}[Sporadic positivity, zero-sum orbits, and $6 \mid n$ threshold]\label{lem:4.3}\leavevmode
+\begin{enumerate}
+\item Every $g \in \mathcal{G}_{\mathrm{spor}}^{+}$ satisfies $\sum_{j = 0}^4 \zeta_5^{2 j}(e_{60}(g_j) + e_{60}(g_j)^{-1}) = 0$ and also $\sum_{j = 0}^4 \cos(\pi g_j / 30) > 0$; consequently its negative $30 - g$ has strictly negative cosine sum and yields no support tuple.
+\item For every $g \in \mathcal{G}_{3+3}^{0}$, $\sum_{j = 0}^4 \cos(\pi g_j / 30) = 0$, so $\mathcal{G}_{3+3}^{0}$ yields no support tuple.
+\item For $g \in \mathcal{G}_{\mathrm{spor}}^{+}$, a tuple $d$ with $6 d_j = n g_j$ and $d_j \equiv d_0 \pmod{2}$ exists if and only if $6 \mid n$ (when $g$ has uniform parity) or $12 \mid n$ (when $g$ has mixed parity), in which case $d_j = (n/6) g_j$.
+\end{enumerate}
+
+\end{lemma}
+
+\begin{proof}
+(1) Vanishing of the ten-term cyclotomic sum holds by explicit pairing into $(5{:}2) + 2 + 2$ (using $\Phi_5(\zeta_5) = 0$ and $\zeta_6 + \zeta_6^{-1} = 1$) or $3 + 3 + 2 + 2$ (using $1 + \zeta_3 + \zeta_3^2 = 0$). For strict positivity of the cosine sum without any numerical approximation, note that every $g \in \mathcal{G}_{\mathrm{spor}}^{+}$ is palindromic around a unique index $k \in \{0, 3\}$, meaning $g_{k + 1} = g_{k + 4} = a_1$ and $g_{k + 2} = g_{k + 3} = a_2$. Taking the real part of $\sum_{j = 0}^4 \zeta_5^{2(j - k)} \cos(\pi g_j / 30) = 0$ gives
+
+\[
+\begin{aligned}
+\cos\left(\frac{\pi g_k}{30}\right) &= -2 \cos\left(\frac{4\pi}{5}\right) \cos\left(\frac{\pi a_1}{30}\right) - 2 \cos\left(\frac{2\pi}{5}\right) \cos\left(\frac{\pi a_2}{30}\right) \\
+&= \varphi \cos\left(\frac{\pi a_1}{30}\right) + (1 - \varphi) \cos\left(\frac{\pi a_2}{30}\right),
+\end{aligned}
+\]
+
+where $\varphi = (1 + \sqrt{5})/2$ satisfies $\varphi^2 = \varphi + 1$. Adding $2 \cos(\pi a_1 / 30) + 2 \cos(\pi a_2 / 30)$ produces the universal identity
+
+\[
+\begin{aligned}
+\sum_{j = 0}^{4} \cos\left(\frac{\pi g_j}{30}\right) &= (2 + \varphi) \cos\left(\frac{\pi a_1}{30}\right) + (3 - \varphi) \cos\left(\frac{\pi a_2}{30}\right) \\
+&= (3 - \varphi) \left[\varphi^2 \cos\left(\frac{\pi a_1}{30}\right) + \cos\left(\frac{\pi a_2}{30}\right)\right]
+\end{aligned},
+\]
+
+since $(3 - \varphi) \varphi^2 = (3 - \varphi)(\varphi + 1) = 3 + 2\varphi - \varphi^2 = 2 + \varphi$ and $3 - \varphi > 0$. This is immediate whenever $a_1, a_2 \le 15$ (orbits $3, 4, 5, 6, 7, 10, 11, 12, 14$, as both cosines are nonnegative and at least one is positive). For the remaining five orbits:
+
+\begin{itemize}
+\item In orbits $2$ and $13$, $(a_1, a_2)$ equals $(16, 6)$ or $(17, 1)$, so $\cos(\pi a_2/30)$ is at least $\cos(\pi/5) = \varphi/2$ while $-\cos(\pi a_1/30) = \sin(\pi(a_1 - 15)/30) \le \sin(\pi/15)$; by $\sin(3\theta) = 3\sin\theta - 4\sin^3\theta$ at $\theta = \pi/15$ (for orbit $13$, where $\cos(\pi/30) > \sqrt{3}/2$ and $\sin(\pi/15) < 1/4$) and at $\theta = \pi/30$ (for orbit $2$, where $\sin(\pi/30) < 1/6$), $\varphi^2 \cos(\pi a_1/30) + \cos(\pi a_2/30) > 0$.
+\item Orbits $1, 8, 9$ have $(a_1, a_2) = (12, 22), (12, 20), (13, 19)$ with $a_1 < 15 < a_2$: for orbit $8$, $\varphi^2 \cos(2\pi/5) + \cos(2\pi/3) = \varphi^2 (\varphi - 1)/2 - 1/2 = \varphi/2 - 1/2 > 0$; for orbit $1$, $\varphi^2 \cos(2\pi/5) = \varphi/2 > 0.8$ while $-\cos(22\pi/30) = \cos(4\pi/15) < \varphi/2$ (verified algebraically from $\cos(4\pi/15) = 2\cos^2(2\pi/15) - 1$ and $\varphi = 2\cos(\pi/5)$); and for orbit $9$, the term $\varphi^2 \cos(13\pi/30) = \varphi^2 \sin(\pi/15)$ exceeds $-\cos(19\pi/30) = \sin(2\pi/15) = 2\sin(\pi/15)\cos(\pi/15)$ because $\varphi^2 = (3 + \sqrt{5})/2 > 2 > 2\cos(\pi/15)$.
+\end{itemize}
+
+(2) On $(6, 10, 20, 24, 15)$ and $(10, 12, 18, 20, 15)$ (and their reversals), the identity $\cos(\pi(30 - x)/30) = -\cos(\pi x/30)$ pairs $6$ with $24$, $10$ with $20$, $12$ with $18$, and $\cos(15\pi/30) = \cos(\pi/2) = 0$, so the sum is identically $0$.
+
+(3) Inspection of Table~\ref{tab:2} shows $\gcd(g_0, g_1, g_2, g_3, g_4) \in \{1, 2\}$ for every $g \in \mathcal{G}_{\mathrm{spor}}^{+}$:
+
+\begin{itemize}
+\item on the eight orbits with $\gcd(g) = 1$ (orbits $3, 4, 9, 10, 11, 12, 13, 14$), $6 d_j = n g_j$ already forces $6 \mid n$, and when $g$ has mixed parity (orbits $3, 4, 10, 11$), $(n/6) g_j$ has constant parity if and only if $2 \mid (n/6)$, i.e. $12 \mid n$;
+\item on the six all-even orbits with $\gcd(g) = 2$ (orbits $1, 2, 5, 6, 7, 8$), $g/2$ has $\gcd = 1$ and \emph{mixed} parity (e.g. $(2, 6, 11, 11, 6)$ for orbit $1$ and $(3, 3, 5, 6, 5)$ for orbit $7$), so $3 d_j = n (g_j / 2)$ forces $3 \mid n$, and constant parity of $d_j = (n/3)(g_j/2)$ forces $2 \mid (n/3)$, hence again $6 \mid n$.
+\end{itemize}
+
+\end{proof}
+
+\begin{proposition}[Exact support-tuple cardinalities]\label{prop:4.4}
+For every $n \ge 1$, the concentric, diameter-anchored, and sporadic sets of pentagonal support tuples are pairwise disjoint, their union $\mathcal{F}_n$ equals the set of all pentagonal support tuples of order $n$, and:
+
+\[
+|\mathcal{F}_n| = \begin{cases} (5n - 1)/2 & \text{if } 2 \nmid n, \\ 15n + 34 & \text{if } 6 \mid n, \\ 15n - 16 & \text{if } n \equiv 2, 10 \pmod{12}, \\ 15n - 36 & \text{if } n \equiv 4, 8 \pmod{12}, \end{cases}
+\]
+
+\[
+|\{d \in \mathcal{F}_n : \mathcal{D}_1(n, d)\}| = \begin{cases} (3n + 1)/2 & \text{if } 2 \nmid n, \\ 4n & \text{if } n \equiv 2, 4 \pmod{6}, \\ 4n + 25 & \text{if } n \equiv 6 \pmod{12}, \\ 4n + 45 & \text{if } 12 \mid n, \end{cases}
+\]
+
+\[
+|\{d \in \mathcal{F}_n : \mathcal{D}_2(n, d)\}| = \begin{cases} (n + 1)/2 & \text{if } 2 \nmid n, \\ n/2 & \text{if } n \equiv 2, 4 \pmod{6}, \\ n/2 + 15 & \text{if } n \equiv 6 \pmod{12}, \\ n/2 + 25 & \text{if } 12 \mid n. \end{cases}
+\]
+
+\end{proposition}
+
+\begin{proof}
+All $14$ generators in $\mathcal{G}_{\mathrm{spor}}^{+}$ are non-constant, pairwise shift-inequivalent (their multisets are pairwise distinct), and each has trivial cyclic shift stabilizer, yielding $5 \cdot 10 = 50$ sporadic tuples when $n \equiv 6 \pmod{12}$ and $5 \cdot 14 = 70$ when $12 \mid n$. Disjointness from the diameter-anchored family at $n = 2m = 6q$ ($m = 3q$) follows because every tuple in $D_m(\mathcal{S}_m)$ contains an entry $5m = 15q$, which transfers to $g_j = 15$; the only four generators in $\mathcal{G}_{\mathrm{spor}}^{+}$ containing $15$ are orbits $3, 4, 10, 11$, each of which has \emph{two} entries equal to $15$ and minimum entry $\ge 6$, whereas the only two orbits in $D_m(\mathcal{S}_m)$ with two entries equal to $5m$ are $D_{3q}(0) = (15q, 15q, 9q, 3q, 9q)$ and $D_{3q}(-6q) = (15q, 21q, 15q, 3q, 3q)$, both having minimum entry $3q < 6q$. Adding the concentric counts (Lemma~\ref{lem:4.1}), the diameter-anchored counts (Proposition~\ref{prop:4.2}(3)), and the sporadic counts from Table~\ref{tab:2} (recalling $\mathcal{D}_c(6q, q g) \Longleftrightarrow \mathcal{D}_c(6, g)$ by homogeneity):
+
+\begin{itemize}
+\item for $|\mathcal{F}_n|$ at even $n = 2m$: $(5m - 1) + 5(5m - 3) = 30m - 16 = 15n - 16$ for odd $m$, $(5m - 1) + 5(5m - 7) = 30m - 36 = 15n - 36$ for even $m$, plus $50$ when $n \equiv 6 \pmod{12}$ ($15n + 34$) and plus $70$ when $12 \mid n$ ($15n + 34$);
+\item for $\mathcal{D}_1$ at even $n = 2m$: $3m + 5m = 8m = 4n$, plus $5 \cdot 5 = 25$ ($n \equiv 6 \pmod{12}$) or $5 \cdot 9 = 45$ ($12 \mid n$);
+\item for $\mathcal{D}_2$ at even $n = 2m$: $m + 0 = m = n/2$, plus $5 \cdot 3 = 15$ ($n \equiv 6 \pmod{12}$) or $5 \cdot 5 = 25$ ($12 \mid n$).
+\end{itemize}
+
+\end{proof}
+
+\section{Euclidean Support-Line Bijection, Divisibility, and Similarity Invariance}\label{sec:5}
+
+\subsection{Chord parametrization and proof of Theorem~\ref{thm:1.2}}\label{subsec:5.1}
+
+For any integer $m \ge 1$, two distinct vertices $V_{m, i} = e_m(i)$ and $V_{m, j} = e_m(j)$ ($0 \le i < j < m$) determine the integers $t = i + j \in \{0, \dots, 2m - 1\}$ and $d = j - i \in \{1, \dots, m - 1\}$, which satisfy $d \equiv t \pmod{2}$. Rotating by $\overline{e_{2m}(t)}$ gives $V_{m, i} \overline{e_{2m}(t)} = e_{2m}(-d) = \cos(\pi d/m) - \mathrm{i}\sin(\pi d/m)$ and $V_{m, j} \overline{e_{2m}(t)} = e_{2m}(d) = \cos(\pi d/m) + \mathrm{i}\sin(\pi d/m)$ with $\sin(\pi d/m) > 0$, whence
+
+\begin{equation}\label{eq:5.1}
+\begin{gathered}
+L_{m, i, j} = \bigl\{\, z \in \mathbb{C} : \mathrm{Re}\bigl(z\, \overline{e_{2m}(t)}\bigr) = \cos\left(\frac{\pi d}{m}\right) \,\bigr\}, \\
+[V_{m, i}, V_{m, j}] = \bigl\{\, z \in L_{m, i, j} : |z| \le 1 \,\bigr\}.
+\end{gathered}
+\end{equation}
+
+Conversely, every pair $(t, d)$ with $1 \le d \le m - 1$ and $d \equiv t \pmod{2}$ arises from the distinct vertices $i = ((t + 2m - d)/2) \bmod m$ and $j = ((t + d)/2) \bmod m$. Moreover, any two unit-normal representations $\mathrm{Re}(z \overline{u_1}) = h_1$ and $\mathrm{Re}(z \overline{u_2}) = h_2$ of a line through two distinct points satisfy $(u_1, h_1) = \pm (u_2, h_2)$.
+
+For a regular pentagon or pentagram with vertices $v_k = c + r u e_5(k)$ ($r > 0$, $|u| = 1$) and step $s \in \{1, 2\}$, the unit normal to the edge $[v_k, v_{(k + s) \bmod 5}]$ is $\nu_k = u e_{10}(2 k + s)$, and both endpoints satisfy
+
+\begin{equation}\label{eq:5.2}
+\mathrm{Re}\bigl(v_k \overline{\nu_k}\bigr) = \mathrm{Re}\bigl(v_{(k + s) \bmod 5} \overline{\nu_k}\bigr) = r \cos\left(\frac{s \pi}{5}\right) + \mathrm{Re}\bigl(c \overline{\nu_k}\bigr).
+\end{equation}
+
+\begin{proof}[Proof of Theorem~\ref{thm:1.2}]
+Suppose $P$ is an extended-line regular pentagon ($s = 1$) or bounded regular pentagram ($s = 2$) of a regular $m$-gon (every bounded regular pentagon is a fortiori an extended-line regular pentagon). Clearly $m \ge 1$. Comparing \eqref{eq:5.1} and \eqref{eq:5.2} on edges $k = 0$ and $k = 1$ gives $u e_{10}(s) = \pm e_{2m}(t_0)$ and $u e_{10}(2 + s) = \pm e_{2m}(t_1)$. Squaring eliminates the signs and dividing eliminates $u^2$, yielding $e_5(2) = e_{10}(4) = e_m(t_1 - t_0)$, that is, $e_{5m}(2m) = e_{5m}(5(t_1 - t_0))$. Thus $5m \mid (2m - 5(t_1 - t_0))$, so $5 \mid 2m$ and therefore $5 \mid m$.
+\end{proof}
+
+\subsection{Cosine-factorization in-disk criterion and the master bijection}\label{subsec:5.2}
+
+\begin{lemma}[Vertex-in-disk criterion]\label{lem:5.1}
+Let $n \ge 1$, $c \in \{1, 2\}$, $1 \le d_1, d_2 \le 5n - 1$, and $|u| = 1$. If $w \in \mathbb{C}$ satisfies $\mathrm{Re}(w \overline{u}) = \cos(\pi d_1 / (5n))$ and $\mathrm{Re}(w \overline{u e_5(c)}) = \cos(\pi d_2 / (5n))$, then
+
+\[
+|w| \le 1 \;\Longleftrightarrow\; 2 c n \le d_1 + d_2 \le (10 - 2 c) n \;\text{ and }\; |d_1 - d_2| \le 2 c n.
+\]
+
+\end{lemma}
+
+\begin{proof}
+Set $z = w \overline{u}$ (so $|z| = |w|$), $\theta_1 = \pi d_1/(5n)$, $\theta_2 = \pi d_2/(5n) \in (0, \pi)$, and $\alpha = 2\pi c/5 = \pi (2 c n)/(5n) \in (0, \pi)$, so $\sin\alpha > 0$. The two support equations read $\mathrm{Re}(z) = \cos\theta_1$ and $\mathrm{Re}(z)\cos\alpha + \mathrm{Im}(z)\sin\alpha = \cos\theta_2$. Substituting into the polynomial identity
+
+\[
+\bigl(\mathrm{Re}(z)^2 + \mathrm{Im}(z)^2 - 1\bigr) \sin^2\alpha = \bigl(\cos\theta_2 - \cos(\theta_1 - \alpha)\bigr)\bigl(\cos\theta_2 - \cos(\theta_1 + \alpha)\bigr)
+\]
+
+and noting $\cos(\theta_1 - \alpha) - \cos(\theta_1 + \alpha) = 2 \sin\theta_1 \sin\alpha > 0$ gives $|w| \le 1 \Longleftrightarrow \cos(\theta_1 + \alpha) \le \cos\theta_2 \le \cos(\theta_1 - \alpha)$. Since $|\theta_1 - \alpha| \in [0, \pi]$, strict antitonicity of $\cos$ on $[0, \pi]$ translates $\cos\theta_2 \le \cos(|\theta_1 - \alpha|)$ into $|\theta_1 - \alpha| \le \theta_2$, i.e. $|d_1 - 2 c n| \le d_2$, which is equivalent to $2 c n \le d_1 + d_2$ and $d_1 \le d_2 + 2 c n$. Likewise $\psi = \min(\theta_1 + \alpha, 2\pi - (\theta_1 + \alpha)) \in [0, \pi]$ satisfies $\cos\psi = \cos(\theta_1 + \alpha)$, so $\cos(\theta_1 + \alpha) \le \cos\theta_2$ translates into $\theta_2 \le \psi$, i.e. $\theta_2 \le \theta_1 + \alpha$ and $\theta_1 + \theta_2 + \alpha \le 2\pi$, which is equivalent to $d_2 \le d_1 + 2 c n$ and $d_1 + d_2 \le (10 - 2 c) n$.
+\end{proof}
+
+\begin{theorem}[Support-line bijection]\label{thm:5.2}
+For every integer $n \ge 1$:
+
+\[
+\begin{gathered}
+a(n) = n\, \bigl|\{d \in \mathcal{F}_n : \mathcal{D}_1(n, d)\}\bigr|, \qquad a_{\mathrm{ext}}(n) = n\, |\mathcal{F}_n|, \\
+a_{\star}(n) = n\, \bigl|\{d \in \mathcal{F}_n : \mathcal{D}_2(n, d)\}\bigr|.
+\end{gathered}
+\]
+
+\end{theorem}
+
+\begin{proof}
+For any subset $F \subseteq \mathcal{F}_n$, let $\mathcal{P}(F) = \{(t_0, d) \in \{0, \dots, 2n - 1\} \times F : d_0 \equiv t_0 \pmod{2}\}$. Since each $d \in F$ fixes the parity of $t_0$, there are precisely $n$ matching values of $t_0 \in \{0, \dots, 2n - 1\}$, so $|\mathcal{P}(F)| = n |F|$. Given $s \in \{1, 2\}$ and $(t_0, d) \in \mathcal{P}(\mathcal{F}_n)$, set $\nu_j = e_{10 n}(t_0 + 2 n j) = \nu_0 e_5(j)$ and $h_j = \cos(\pi d_j/(5n))$ for $j \in \mathbb{Z}/5\mathbb{Z}$, and reconstruct
+
+\[
+\rho = \frac{1}{5} \sum_{j = 0}^{4} h_j > 0, \quad c = \frac{2}{5} \sum_{j = 0}^{4} h_j \nu_j, \quad r = \frac{\rho}{\cos(s \pi / 5)} > 0, \quad u = \nu_0 e_{10}(-s),
+\]
+
+and $\Phi_s(t_0, d) = \{c + r u e_5(k) : 0 \le k < 5\}$. Because $\sum_{j = 0}^4 h_j e_5(2 j) = 0$ and (by conjugation) $\sum_{j = 0}^4 h_j e_5(-2 j) = 0$, Fourier orthogonality $\sum_{q = -2}^2 e_5(q(j - k)) = 5 \delta_{j, k}$ yields the exact inversion formula
+
+\[
+\begin{aligned}
+\rho + \mathrm{Re}\bigl(c \overline{\nu_k}\bigr) &= \frac{1}{5} \sum_{j = 0}^{4} h_j \bigl(1 + e_5(j - k) + e_5(k - j) \\
+&\qquad\qquad\quad + e_5(2(j - k)) + e_5(2(k - j))\bigr) \\
+&= h_k \qquad (k \in \mathbb{Z}/5\mathbb{Z}).
+\end{aligned}
+\]
+
+\emph{Well-definedness:} by \eqref{eq:5.2}, edge $[v_k, v_{(k + s) \bmod 5}]$ has normal vector $\nu_k = u e_{10}(2 k + s) = e_{10 n}(t_0 + 2 n k)$ and offset $r \cos(s\pi/5) + \mathrm{Re}(c \overline{\nu_k}) = h_k = \cos(\pi d_k/(5n))$, with $d_k \equiv d_0 \equiv t_0 \equiv t_0 + 2 n k \pmod{2}$, so \eqref{eq:5.1} places $[v_k, v_{(k + s) \bmod 5}]$ on a chord line $L_{5n, i, j}$. When $\mathcal{D}_s(n, d)$ holds, each vertex $v_{(k + s) \bmod 5}$ lies on the two support lines with normals $\nu_k$ and $\nu_{k + s} = \nu_k e_5(s)$ and offsets $h_k, h_{k + s}$, so Lemma~\ref{lem:5.1} implies $|v_k| \le 1$ for all $k$, and convexity of $[V_{5n, i}, V_{5n, j}]$ upgrades line containment to chord containment.
+
+\emph{Injectivity on $\mathcal{P}(\mathcal{F}_n)$:} if $P = \Phi_s(t_0, d) = \Phi_s(t_0', d')$, then $c = \frac{1}{5} \sum_{z \in P} z = c'$, $r = \max_{z \in P} |z - c| = r'$ (in fact $|z - c| = r$ for all $z \in P$), and $u = u' e_5(k)$ for some $0 \le k < 5$. Multiplying by $e_{10}(s)$ gives $e_{10 n}(t_0) = e_{10 n}(t_0' + 2 n k)$, so $2n \mid (t_0 - t_0')$ and hence $t_0 = t_0'$. Finally $\rho = r \cos(s\pi/5) = \rho'$, so Fourier inversion gives $\cos(\pi d_j/(5n)) = h_j = h_j' = \cos(\pi d_j'/(5n))$, forcing $d_j = d_j'$ for all $j$ by strict antitonicity of $\cos$ on $[0, \pi]$.
+
+\emph{Surjectivity:} given any configuration $P = \{v_0, \dots, v_4\}$ of step $s \in \{1, 2\}$, comparing \eqref{eq:5.1} and \eqref{eq:5.2} on each edge $k \in \mathbb{Z}/5\mathbb{Z}$ gives $(t_k', d_k')$; whenever the sign between the two unit normals is negative, replacing $(t_k', d_k')$ by $((t_k' + 5n) \bmod 10n, 5n - d_k')$ preserves $1 \le d_k \le 5n - 1$ and $d_k \equiv t_k \pmod{2}$ (as $-e_{10 n}(t') = e_{10 n}(t' + 5n)$ and $-\cos(\pi d'/(5n)) = \cos(\pi(5n - d')/(5n))$) and gives $u e_{10}(2 k + s) = e_{10 n}(t_k)$ as well as $r \cos(s\pi/5) + \mathrm{Re}(c \overline{e_{10 n}(t_k)}) = \cos(\pi d_k/(5n))$. Write $t_0 = \tilde{t}_0 + 2 n k_0$ with $0 \le \tilde{t}_0 < 2n$ and $0 \le k_0 < 5$, and reindex $\tilde{d}_j = d_{j - k_0}$. Then $\nu_j = e_{10 n}(\tilde{t}_0 + 2 n j)$ has offset $h_j = \cos(\pi \tilde{d}_j/(5n)) = r \cos(s\pi/5) + \mathrm{Re}(c \overline{\nu_j})$, so $\sum_{j = 0}^4 h_j = 5 r \cos(s\pi/5) > 0$ and
+
+\[
+\sum_{j = 0}^{4} e_5(2 j) h_j = r \cos\left(\frac{s\pi}{5}\right) \sum_{j = 0}^{4} e_5(2 j) + \frac{c \overline{\nu_0}}{2} \sum_{j = 0}^{4} e_5(j) + \frac{\overline{c} \nu_0}{2} \sum_{j = 0}^{4} e_5(3 j) = 0,
+\]
+
+placing $(\tilde{t}_0, \tilde{d}) \in \mathcal{P}(\mathcal{F}_n)$ with $\Phi_s(\tilde{t}_0, \tilde{d}) = P$. When the edges lie in chords, every vertex satisfies $|v_k| \le 1$, so Lemma~\ref{lem:5.1} forces $\mathcal{D}_s(n, \tilde{d})$.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:1.3}}\label{subsec:5.3}
+
+\begin{proof}[Proof of Theorem~\ref{thm:1.3}]
+Every similarity $f(z) = \alpha z + \beta$ or $f(z) = \alpha \overline{z} + \beta$ ($\alpha \ne 0$) is an $\mathbb{R}$-affine bijection with inverse of the same form ($f^{-1}(w) = \alpha^{-1} w - \alpha^{-1} \beta$ or $\overline{\alpha^{-1}} \overline{w} - \overline{\alpha^{-1} \beta}$), so $f([p, q]) = [f(p), f(q)]$ for all $p, q \in \mathbb{C}$. Moreover, $f$ maps any regular pentagon $v_k = c + r u e_5(k)$ to the regular pentagon $w_k = f(c) + (|\alpha| r) u' e_5(k)$, where $u' = (\alpha/|\alpha|) u$ in the orientation-preserving case (with $f(v_k) = w_k$) and $u' = (\alpha/|\alpha|) \overline{u}$ in the orientation-reversing case (with $f(v_k) = w_{(5 - k) \bmod 5}$, reversing edge orientation $[w_k, w_{(k + 1) \bmod 5}] = f([v_{k'}, v_{(k' + 1) \bmod 5}])$ for $k' = (9 - k) \bmod 5$). Thus $P \mapsto f(P)$ bijects the two sets of bounded regular pentagons.
+\end{proof}
+
+\section{Proofs of the Exact Closed Forms and Recurrence}\label{sec:6}
+
+\begin{proof}[Proof of Theorems~\ref{thm:1.4}, \ref{thm:1.6}, and~\ref{thm:1.7}]
+Combine Theorem~\ref{thm:5.2} with Proposition~\ref{prop:4.4} and simplify each branch:
+
+\begin{itemize}
+\item For $a(n)$: when $n$ is odd, $3n + 1$ is even, so $n \cdot ((3n + 1)/2) = n(3n + 1)/2$; when $n$ is even, multiplying $4n$, $4n + 25$, and $4n + 45$ by $n$ gives $4n^2$, $4n^2 + 25n$, and $4n^2 + 45n$.
+\item For $a_{\mathrm{ext}}(n)$: when $n$ is odd, $5n - 1$ is even, so $n \cdot ((5n - 1)/2) = n(5n - 1)/2$; when $n$ is even, multiplying $15n + 34$, $15n - 16$, and $15n - 36$ by $n$ gives $15n^2 + 34n$, $15n^2 - 16n$, and $15n^2 - 36n$.
+\item For $a_{\star}(n)$: when $n$ is odd, $n + 1$ is even, so $n \cdot ((n + 1)/2) = n(n + 1)/2$; when $n$ is even, $n \cdot (n/2) = n^2/2$, and multiplying $n/2$, $n/2 + 15$, and $n/2 + 25$ by $n$ gives $n^2/2$, $n^2/2 + 15n$, and $n^2/2 + 25n$.
+\end{itemize}
+
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:1.5}]
+Part (1) matches Theorem~\ref{thm:1.4} on each residue class modulo $12$, since for even $n$ we have $n \lfloor (3n + 1)/2 \rfloor + 5n^2/2 = 3n^2/2 + 5n^2/2 = 4n^2$. For part (2), on every residue class $n \bmod 12$, Theorem~\ref{thm:1.4} expresses $a(n) = \alpha n^2 + \beta n$ with $\alpha = 3/2$ for odd $n$ and $\alpha = 4$ for even $n$; thus $a(n + 24) - 2 a(n + 12) + a(n) = 2 \cdot 12^2 \cdot \alpha = 288 \alpha$, equal to $432$ for odd $n$ and $1152$ for even $n$, and subtracting at $n + 12$ and $n$ cancels the $12$-periodic constant $288 \alpha$ to yield $a(n + 36) - 3 a(n + 24) + 3 a(n + 12) - a(n) = 0$ for all $n \ge 1$. For part (3), when $n = 2m \ge 6$ ($m \ge 3$), the parameter $s = 2$ belongs to $\mathcal{S}_m$ with $0 \le 2 < 2m$, so Proposition~\ref{prop:4.2}(3) ensures that $D_m(2) = (5m, 5m - 2, 3m - 2, m + 2, 3m + 2)$ is an in-disk pentagonal support tuple of order $n$. Because $m \ge 3$, its five entries obey the strict inequalities $5m > 5m - 2 > 3m + 2 > 3m - 2 > m + 2$; if $D_m(2)_{k - j} = D_m(2)_j$ held for all $j \in \mathbb{Z}/5\mathbb{Z}$, evaluating at $j = 0$ would force $k = 0$, after which $j = 1$ would require $3m + 2 = D_m(2)_4 = D_m(2)_1 = 5m - 2$, a contradiction. (This threshold is sharp: at $n = 2$ only $s = 0$ gives $(5, 5, 3, 1, 3)$, and at $n = 4$ the two parameters $s = 0$ and $s = 2$ give $(10, 10, 6, 2, 6)$ and $(10, 8, 4, 4, 8)$, all reflection-symmetric.)
+\end{proof}
+
+\section{Formalization Summary}\label{sec:7}
+
+All definitions, intermediate cyclotomic and Euclidean lemmas, and main theorems of Sections~\ref{sec:1}--\ref{sec:6} are formalized and mechanically verified without any unproved assumptions in Lean with Mathlib in \href{https://github.com/shubhamphal/oeis-a401089/blob/main/OeisA401089.lean}{\leandecl{OeisA401089.lean}} ($8216$ lines, namespace \leandecl{OeisA401089}). The formalization imports three Mathlib libraries (convex segments, trigonometric functions, and cyclotomic polynomial roots), uses no custom axioms and no boolean-reflection tactics, and every exported theorem depends solely on the three standard axioms \leandecl{propext}, \leandecl{Classical.choice}, and \leandecl{Quot.sound}. The twenty-nine exported declarations (twenty-two definitions and abbreviations together with seven theorems) appear in strictly ascending source order as follows:
+
+\begin{flushleft}
+\begin{itemize}
+\item \href{https://github.com/shubhamphal/oeis-a401089/blob/main/OeisA401089.lean#L55}{\leandecl{root}} (line~$55$): Root of unity $e_N(k) = \exp(2\pi \mathrm{i} k / N)$.
+\item \href{https://github.com/shubhamphal/oeis-a401089/blob/main/OeisA401089.lean#L1011}{\leandecl{TenIdx}} (line~$1011$): Ten-term index type $\mathrm{Fin}\,5 \times \mathrm{Bool}$.
+\item \href{https://github.com/shubhamphal/oeis-a401089/blob/main/OeisA401089.lean#L1016}{\leandecl{pentTerm}} (line~$1016$): Pentagonal summands $\zeta_5^{2 j} z_j$ and $\zeta_5^{2 j} z_j^{-1}$.
+\item \href{https://github.com/shubhamphal/oeis-a401089/blob/main/OeisA401089.lean#L1020}{\leandecl{IsFivePlusFive}} (line~$1020$): Infinite-family predicate $5 + 5$ (two $\mu_5$-cosets).
+\item \href{https://github.com/shubhamphal/oeis-a401089/blob/main/OeisA401089.lean#L1026}{\leandecl{IsFiveTwoCycles}} (line~$1026$): Infinite-family predicate $2^5$ (five cancelling pairs).
+\item \href{https://github.com/shubhamphal/oeis-a401089/blob/main/OeisA401089.lean#L2077}{\leandecl{shiftTuple}} (line~$2077$): Cyclic index shift $(k, r) \mapsto (j \mapsto r_{j + k})$ on five-tuples.
+\item \href{https://github.com/shubhamphal/oeis-a401089/blob/main/OeisA401089.lean#L2082}{\leandecl{sporadicAsymPos}} (line~$2082$): Six positive-sum sporadic generators of type $(5{:}2) + 2 + 2$ in $\{1, \ldots, 29\}^5$.
+\item \href{https://github.com/shubhamphal/oeis-a401089/blob/main/OeisA401089.lean#L2092}{\leandecl{sporadicThreePos}} (line~$2092$): Eight positive-sum sporadic generators of type $3 + 3 + 2 + 2$ in $\{1, \ldots, 29\}^5$.
+\item \href{https://github.com/shubhamphal/oeis-a401089/blob/main/OeisA401089.lean#L2104}{\leandecl{sporadicThreeZero}} (line~$2104$): Four zero-sum concurrent-chord sporadic generators of type $3 + 3 + 2 + 2$.
+\item \href{https://github.com/shubhamphal/oeis-a401089/blob/main/OeisA401089.lean#L4378}{\leandecl{pentagonal\_\allowbreak ten\_\allowbreak term\_\allowbreak classification}} (line~$4378$): Theorem~\ref{thm:1.1}: universal ten-term pentagonal cyclotomic classification.
+\item \href{https://github.com/shubhamphal/oeis-a401089/blob/main/OeisA401089.lean#L4438}{\leandecl{IsSupportTuple}} (line~$4438$): Common-parity positive-inradius support-angle index tuple in $\{1, \ldots, 5n - 1\}^5$.
+\item \href{https://github.com/shubhamphal/oeis-a401089/blob/main/OeisA401089.lean#L4446}{\leandecl{InPentagonDisk}} (line~$4446$): Linear in-disk inequalities for all five vertices of a regular pentagon $\{5\}$.
+\item \href{https://github.com/shubhamphal/oeis-a401089/blob/main/OeisA401089.lean#L4465}{\leandecl{diamTuple}} (line~$4465$): One-parameter diameter-anchored support tuple $D_m(s)$ for even $n = 2m$.
+\item \href{https://github.com/shubhamphal/oeis-a401089/blob/main/OeisA401089.lean#L6834}{\leandecl{regularNGonVertex}} (line~$6834$): Canonical unit-circle vertex $V_{m, k} = \exp(2\pi \mathrm{i} k / m)$.
+\item \href{https://github.com/shubhamphal/oeis-a401089/blob/main/OeisA401089.lean#L6841}{\leandecl{IsBoundedRegularPentagon}} (line~$6841$): Regular pentagon bounded by sides and diagonals of a regular $m$-gon.
+\item \href{https://github.com/shubhamphal/oeis-a401089/blob/main/OeisA401089.lean#L6852}{\leandecl{a401089}} (line~$6852$): Sequence $a(n)$ of OEIS A401089 \cite{GiavarinaDosSantos2026} via \leandecl{Set.ncard} for $m = 5n$.
+\item \href{https://github.com/shubhamphal/oeis-a401089/blob/main/OeisA401089.lean#L6856}{\leandecl{regularNGonLine}} (line~$6856$): Full Euclidean affine line through two vertices of the regular $m$-gon.
+\item \href{https://github.com/shubhamphal/oeis-a401089/blob/main/OeisA401089.lean#L6863}{\leandecl{IsExtendedRegularPentagon}} (line~$6863$): Regular pentagon formed by full extended chord lines of a regular $m$-gon.
+\item \href{https://github.com/shubhamphal/oeis-a401089/blob/main/OeisA401089.lean#L6873}{\leandecl{extendedPentagonCount}} (line~$6873$): Companion sequence $a_{\mathrm{ext}}(n)$ for extended chord lines of a regular $5n$-gon.
+\item \href{https://github.com/shubhamphal/oeis-a401089/blob/main/OeisA401089.lean#L6880}{\leandecl{IsBoundedRegularPentagram}} (line~$6880$): Regular pentagram $\{5/2\}$ bounded by sides and diagonals of a regular $m$-gon.
+\item \href{https://github.com/shubhamphal/oeis-a401089/blob/main/OeisA401089.lean#L6891}{\leandecl{boundedPentagramCount}} (line~$6891$): Companion sequence $a_{\star}(n)$ for bounded regular pentagrams in a regular $5n$-gon.
+\item \href{https://github.com/shubhamphal/oeis-a401089/blob/main/OeisA401089.lean#L6897}{\leandecl{similarityMap}} (line~$6897$): Orientation-preserving and orientation-reversing Euclidean similarities of $\mathbb{C}$.
+\item \href{https://github.com/shubhamphal/oeis-a401089/blob/main/OeisA401089.lean#L6902}{\leandecl{IsBoundedRegularPentagonIn}} (line~$6902$): Regular pentagon bounded by chords of any similarity image of the regular $m$-gon.
+\item \href{https://github.com/shubhamphal/oeis-a401089/blob/main/OeisA401089.lean#L7128}{\leandecl{boundedRegularPentagon\_\allowbreak empty\_\allowbreak of\_\allowbreak not\_\allowbreak dvd}} (line~$7128$): Theorem~\ref{thm:1.2}: nonexistence of regular pentagons and pentagrams when $5 \nmid m$.
+\item \href{https://github.com/shubhamphal/oeis-a401089/blob/main/OeisA401089.lean#L7951}{\leandecl{boundedRegularPentagon\_\allowbreak similarity\_\allowbreak invariant}} (line~$7951$): Theorem~\ref{thm:1.3}: invariance under all Euclidean similarities of $\mathbb{C}$.
+\item \href{https://github.com/shubhamphal/oeis-a401089/blob/main/OeisA401089.lean#L8058}{\leandecl{oeis\_\allowbreak a401089}} (line~$8058$): Theorem~\ref{thm:1.4}: exact mod-$12$ closed form of OEIS A401089 for all $n \ge 1$.
+\item \href{https://github.com/shubhamphal/oeis-a401089/blob/main/OeisA401089.lean#L8084}{\leandecl{a401089\_\allowbreak decomposition\_\allowbreak and\_\allowbreak recurrence}} (line~$8084$): Theorem~\ref{thm:1.5}: three-family split, order-$36$ recurrence, and chirality.
+\item \href{https://github.com/shubhamphal/oeis-a401089/blob/main/OeisA401089.lean#L8168}{\leandecl{extendedPentagonCount\_\allowbreak eq}} (line~$8168$): Theorem~\ref{thm:1.6}: exact mod-$12$ closed form of $a_{\mathrm{ext}}(n)$ for all $n \ge 1$.
+\item \href{https://github.com/shubhamphal/oeis-a401089/blob/main/OeisA401089.lean#L8190}{\leandecl{boundedPentagramCount\_\allowbreak eq}} (line~$8190$): Theorem~\ref{thm:1.7}: exact mod-$12$ closed form of $a_{\star}(n)$ for all $n \ge 1$.
+\end{itemize}
+\end{flushleft}
+
+\FloatBarrier
+
+\begin{thebibliography}{99}
+
+\bibitem{ConwayJones1976}
+J.~H. Conway and A.~J. Jones, \emph{Trigonometric diophantine equations (On vanishing sums of roots of unity)}, Acta Arith. \textbf{30} (1976), no.~3, 229--240. \url{https://doi.org/10.4064/aa-30-3-229-240}
+
+\bibitem{GiavarinaDosSantos2026}
+P.~T. Giavarina dos Santos, \emph{Number of regular pentagons bounded by the sides and diagonals of a regular $5n$-gon}, Entry A401089 in The On-Line Encyclopedia of Integer Sequences, November 19, 2026 (extended through $n = 47$ by S.~A. Irvine, November 27, 2026). \url{https://oeis.org/A401089}
+
+\bibitem{LamLeung2000}
+T.~Y. Lam and K.~H. Leung, \emph{On vanishing sums of roots of unity}, J. Algebra \textbf{224} (2000), no.~1, 91--109. \url{https://doi.org/10.1006/jabr.1999.8089}
+
+\bibitem{Mann1965}
+H.~B. Mann, \emph{On linear relations between roots of unity}, Mathematika \textbf{12} (1965), no.~2, 107--117. \url{https://doi.org/10.1112/S0025579300005210}
+
+\bibitem{PoonenRubinstein1998}
+B.~Poonen and M.~Rubinstein, \emph{The number of intersection points made by the diagonals of a regular polygon}, SIAM J. Discrete Math. \textbf{11} (1998), no.~1, 135--156. \url{https://doi.org/10.1137/S0895480195281246}
+
+\bibitem{Schoenberg1964}
+I.~J. Schoenberg, \emph{A note on the cyclotomic polynomial}, Mathematika \textbf{11} (1964), no.~2, 131--136. \url{https://doi.org/10.1112/S0025579300004344}
+
+\bibitem{Sloane2014}
+N.~J.~A. Sloane, \emph{Number of equilateral triangles bounded by the sides and diagonals of a regular $3n$-gon}, Entry A238822 in The On-Line Encyclopedia of Integer Sequences, March 7, 2014. \url{https://oeis.org/A238822}
+
+\end{thebibliography}
+
+\end{document}
